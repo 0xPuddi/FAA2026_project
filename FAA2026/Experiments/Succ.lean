@@ -1,10 +1,9 @@
-/-
+import Cslib
+
+/-!
 This TM increments Worktape 0 by one and moves the input head one to the right.
 When the TM reaches halt state, the head of worktape 0 is on the LSB. i.e. on the right.
 -/
-
-import Cslib
-
 
 inductive TMStates_succ where
 | intro
@@ -13,7 +12,9 @@ inductive TMStates_succ where
 | halt
 deriving DecidableEq
 
-def work_succ (s : TMStates_succ) (work : Fin 2 → Option Bool) :
+def work_succ
+  (s : TMStates_succ)
+  (work : Fin 2 → Option Bool) :
     Fin 2 → (Option (Option Bool)) × SignType :=
   match s, work 0 with
   | .intro, _ =>
@@ -50,8 +51,10 @@ def work_succ (s : TMStates_succ) (work : Fin 2 → Option Bool) :
       SignType.zero
     )
 
-def determine_next_move_succ (s : TMStates_succ) (work : Fin 2 → Option Bool) :
-   Option TMStates_succ :=
+def determine_next_move_succ
+  (s : TMStates_succ)
+  (work : Fin 2 → Option Bool) :
+    Option TMStates_succ :=
   match s, work 0 with
   | .intro, _ => TMStates_succ.incr
   | .incr, some true => TMStates_succ.incr
@@ -60,45 +63,52 @@ def determine_next_move_succ (s : TMStates_succ) (work : Fin 2 → Option Bool) 
   | .reset, _ => TMStates_succ.reset
   | .halt, _ => none
 
-def trans_fun_succ (s : TMStates_succ) (_input : Option Bool) (work : Fin 2 → Option Bool) :
-  Turing.TransitionOut 2 Bool TMStates_succ :=
+def trans_fun_succ
+  (s : TMStates_succ)
+  (_input : Option Bool)
+  (work : Fin 2 → Option Bool) :
+    Turing.Action 2 Bool TMStates_succ :=
   {
-    inputMove:= if s = TMStates_succ.intro then SignType.pos else SignType.zero
-    workActions := work_succ s work
-    outS := none
-    q' := determine_next_move_succ s work
+    inputTape := if s = TMStates_succ.intro then SignType.pos else SignType.zero
+    workTapes := work_succ s work
+    output := none
+    state := determine_next_move_succ s work
   }
 
 def TMsucc : Turing.MultiTapeTM 2 Bool TMStates_succ :=
-  {q₀ := .intro, tr := trans_fun_succ}
+  Turing.MultiTapeTM.ofTr .intro trans_fun_succ
 
 
-def cfg0 (n : List Bool) (tape0 : ℤ → Option Bool) :
-    Turing.MultiTapeTM.Cfg 2 Bool TMStates_succ n where
-  state       := TMStates_succ.intro
+def cfg0
+  (n : List Bool)
+  (tape0 : ℤ → Option Bool) :
+    Turing.Cfg 2 Bool TMStates_succ n where
+  state       := some TMStates_succ.intro
   inputPos    := 1
   workTapes   := ![tape0, fun _ => none]
   workTapePos := ![1, 1]
+  output      := []
 
-
-def cfgH (n : List Bool) (tape0 : ℤ → Option Bool) :
-    Turing.MultiTapeTM.Cfg 2 Bool TMStates_succ n where
-  state       := TMStates_succ.halt
+def cfgH
+  (n : List Bool)
+  (tape0 : ℤ → Option Bool) :
+    Turing.Cfg 2 Bool TMStates_succ n where
+  state       := none
   inputPos    := 1
   workTapes   := ![tape0, fun _ => none]
   workTapePos := ![1, 1]
-
+  output      := []
 
 -- trivial proof
 theorem succ_correct_zero_steps (n : List Bool) (q : ℤ → Option Bool) :
-    Relation.RelatesInSteps TMsucc.TransitionRelation (cfg0 n q) (cfg0 n q) 0 := by
+    Relation.RelatesInSteps (fun c c' => (c, c') ∈ TMsucc.stepRel n) (cfg0 n q) (cfg0 n q) 0 := by
   constructor
 
 -- The following is done AI slop:
 
 open Relation
 
-abbrev SuccCfg (n : List Bool) := Turing.MultiTapeTM.Cfg 2 Bool TMStates_succ n
+abbrev SuccCfg (n : List Bool) := Turing.Cfg 2 Bool TMStates_succ n
 
 /-- binary digits of `q`, least significant first -/
 def toBits : ℕ → List Bool
@@ -118,7 +128,7 @@ lemma natToTape_head {q : ℕ} (hq : q ≠ 0) : natToTape q 1 ≠ none := by
 /-- Partial correctness of the increment routine. -/
 theorem succ_correct (n : List Bool) (q : ℕ) :
     ∀ (t : ℕ) (d : SuccCfg n),
-      RelatesInSteps TMsucc.TransitionRelation (cfg0 n (natToTape q)) d t →
+      RelatesInSteps (fun c c' => (c, c') ∈ TMsucc.stepRel n) (cfg0 n (natToTape q)) d t →
       d.state = none →
       d.workTapes 0 = natToTape (q + 1) := by
   -- The carry phase produces the successor tape. The reset phase only moves the head.

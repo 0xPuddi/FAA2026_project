@@ -1,11 +1,10 @@
-/-
+import Cslib
+
+/-!
 In our TM q is on worktape_1.
 In Succ.lean we increment worktape_0 by one.
 Here we compare whether worktape_0 and worktape_1 are already equal.
 -/
-
-import Cslib
-
 
 inductive TMStates_cmp_Q where
 | intro
@@ -41,14 +40,17 @@ def determine_next_move_cmp_Q (s : TMStates_cmp_Q) (work : Fin 2 → Option Bool
   | .not_eq, _, _ => none
   | .is_eq, _ , _ => none
 
-def trans_fun_cmp_Q (s : TMStates_cmp_Q) (_input : Option Bool) (work : Fin 2 → Option Bool) :
-  Turing.TransitionOut 2 Bool TMStates_cmp_Q :=
+def trans_fun_cmp_Q
+  (s : TMStates_cmp_Q)
+  (_input : Option Bool)
+  (work : Fin 2 → Option Bool) :
+    Turing.Action 2 Bool TMStates_cmp_Q :=
   {
-    inputMove:= SignType.zero
-    workActions := work_cmp_Q s work
-    outS := none
-    q' := determine_next_move_cmp_Q s work
+    inputTape := SignType.zero
+    workTapes := work_cmp_Q s work
+    output := none
+    state := determine_next_move_cmp_Q s work
   }
 
 def TMcmp_Q : Turing.MultiTapeTM 2 Bool TMStates_cmp_Q :=
-  {q₀ := .intro, tr := trans_fun_cmp_Q}
+  Turing.MultiTapeTM.ofTr .intro trans_fun_cmp_Q
