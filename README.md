@@ -60,3 +60,23 @@ We do not grade or enforce any particular style, but readability can affect how 
 assessed. If you plan to contribute your code to a public repository afterwards, consider
 following Mathlib's [style guide](https://leanprover-community.github.io/contribute/style.html) and
 [naming conventions](https://leanprover-community.github.io/contribute/naming.html).
+
+## Notes
+
+Ask maybe whats their "intended repo order". As
+
+- whats FAA2026.lean for?
+
+### Lean
+
+Start with `lake build`
+
+### Fork
+
+To update from upstream:
+
+```sh
+git fetch upstream
+git merge upstream/main
+git push origin <branch>
+```
