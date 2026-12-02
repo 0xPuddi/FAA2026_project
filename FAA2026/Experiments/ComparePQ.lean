@@ -1,9 +1,9 @@
 import Cslib
 
 /-!
-In our TM q is on worktape_1.
-In Succ.lean we increment worktape_0 by one.
-Here we compare whether worktape_0 and worktape_1 are already equal.
+In our TM q is on worktape 1.
+In Succ.lean we increment worktape 0 by one.
+Here we compare whether worktape 0 and worktape 1 are already equal.
 -/
 
 inductive TMStates_cmp_Q where

@@ -3,7 +3,7 @@ import FAA2026.Basic
 import FAA2026.Experiments.Succ
 import FAA2026.Experiments.CheckInput
 import FAA2026.Experiments.ClearWorkTape0
-import FAA2026.Experiments.Cmp_q
+import FAA2026.Experiments.ComparePQ
 import FAA2026.Experiments.Succ
 
 /-!
