@@ -7,6 +7,9 @@ When the TM reaches halt state, the head of worktape 0 is on the LSB.
 -/
 
 
+/-
+States
+-/
 inductive TMsucc_States where
   | intro
   | incr
@@ -85,19 +88,22 @@ def TMsucc_StateTransitions
   -- directly on state and worktape 0 cells
   match s, work 0 with
   -- move to increment
-  | .intro, _ => TMsucc_States.incr
+  | .intro, _ =>          TMsucc_States.incr
   -- keep incrementing until empty or zero
-  | .incr, some true => TMsucc_States.incr
+  | .incr,  some true =>  TMsucc_States.incr
   -- we will write a one on wtape 0 then can move back to LSB
-  | .incr, _ => TMsucc_States.reset
+  | .incr,  _ =>          TMsucc_States.reset
   -- we reached cell before LSB
-  | .reset, none => TMsucc_States.halt
+  | .reset, none =>       TMsucc_States.halt
   -- continue moving right
-  | .reset, _ => TMsucc_States.reset
+  | .reset, _ =>          TMsucc_States.reset
   -- stop
-  | .halt, _ => none
+  | .halt,  _ =>          none
 
 
+/-
+Transition Function
+-/
 def TMsucc_TransitionFunction
   (s : TMsucc_States)
   (_input : Option Bool)

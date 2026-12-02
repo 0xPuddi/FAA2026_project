@@ -1,33 +1,28 @@
 import Cslib
 
 /-!
-This TM checks the input symbol without moving any heads.
+TMcheckInput checks the input symbol without moving any heads.
 At the end of input, an empty work tape 0 means that the divisor divides the input length.
 
 It assumes that the working tape 0 holds the remainder of the
 inputh length modulo the divisor
 -/
 
+
 /-
-The TM state we are in
+States
 -/
 inductive TMStates_check_input where
--- initial state
-| intro
--- input contains a symbol
-| not_none
--- input ended, work tape cell is empty
-| does_divide
--- input has ended, work tape cell is not empty
-| does_not_divide
+  | intro
+  | not_none
+  | does_divide
+  | does_not_divide
+
 
 /-
-Work tape action:
-
-Takes the current state and the work tape cell
-and returns an action, which is
+Worktape transitions
 -/
-def work_check_input
+def TMcheckInput_WorktapeTransitions
   (_s : TMStates_check_input)
   (_work : Fin 2 → Option Bool) :
     -- Option (Option Bool) represents with
@@ -37,42 +32,44 @@ def work_check_input
     Fin 2 → (Option (Option Bool)) × SignType :=
   fun _ => (none, SignType.zero)
 
-def determine_next_move_check_input
+
+/-
+State transitions
+-/
+def TMchceckInput_StateTransitions
   (s : TMStates_check_input)
   (input : Option Bool)
   (work : Fin 2 → Option Bool) :
     Option TMStates_check_input :=
-  -- given state s, input tape symbol, working tape 0
   match s, input, (work 0) with
-  -- intro state with any symbol and any work tape
-  --  moves to state not_none
+  -- ensures input tape is null???
   | .intro, some _, _      => some .not_none
-  -- ...
+  -- if no symbol in worktape 0 n divides q
   | .intro, none,   none   => some .does_divide
-  -- ...
+  -- if symbol in worktape 0 n doesnt divide q
   | .intro, none,   some _ => some .does_not_divide
   -- any other case is not handled
   | _, _, _ => none
 
-def trans_fun_check_input
+
+/-
+Transition Function
+-/
+def TMcheckInput_TransitionFunction
   (s : TMStates_check_input)
   (input : Option Bool)
-  -- Fin 2 holds work tape 0 and 1, and returns whether
-  -- the cell is asserted (True) or not (False)
   (work : Fin 2 → Option Bool) :
     Turing.Action 2 Bool TMStates_check_input :=
-  -- structure instance notation
   {
-    -- do not move the input head
     inputTape := SignType.zero
-    -- make work_check_input
-    workTapes := work_check_input s work
-    -- no output tape writing
-    output := none
-    -- state transition by determine_next_move_check_input
-    state := determine_next_move_check_input s input work
+    workTapes := TMcheckInput_WorktapeTransitions s work
+    output    := none
+    state     := TMchceckInput_StateTransitions s input work
   }
 
--- machine construction
+
+/-
+TMcheckInput definition
+-/
 def TMcheckInput : Turing.MultiTapeTM 2 Bool TMStates_check_input :=
-  Turing.MultiTapeTM.ofTr .intro trans_fun_check_input
+  Turing.MultiTapeTM.ofTr .intro TMcheckInput_TransitionFunction

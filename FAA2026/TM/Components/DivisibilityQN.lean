@@ -1,30 +1,29 @@
 import Cslib
-import FAA2026.Basic
-import FAA2026.Experiments.Succ
-import FAA2026.Experiments.CheckInput
-import FAA2026.Experiments.ClearWorkTape0
-import FAA2026.Experiments.ComparePQ
-import FAA2026.Experiments.Succ
+import FAA2026.TM.Components.Succ
+import FAA2026.TM.Components.CheckInput
+import FAA2026.TM.Components.ClearWorktape0
+import FAA2026.TM.Components.CompareQN
+import FAA2026.TM.Components.Succ
 
 /-!
-Multitape TM composition
+TMdivisibilityQN composition
 -/
 
-abbrev SuccThenCompStates := TMStates_succ ⊕ TMStates_cmp_Q
+abbrev SuccThenCompStates := TMsucc_States ⊕ TMcompareQN_States
 
-abbrev FromSuccToClearStates := SuccThenCompStates ⊕ TMStatesClearWorkTape0
+abbrev FromSuccToClearStates := SuccThenCompStates ⊕ TMclearWorktape0_States
 
 abbrev DivisibilityStates := FromSuccToClearStates ⊕ TMStates_check_input
 
 noncomputable def SuccThenComp : Turing.MultiTapeTM 2 Bool SuccThenCompStates :=
-  TMsucc.seq TMcmp_Q
+  TMsucc.seq TMcompareQN
 
-noncomputable def FromSuccToClear : Turing.MultiTapeTM 2 Bool FromSuccToClearStates:=
-  SuccThenComp.combine TMclearWorkTape0
+noncomputable def FromSuccToClear : Turing.MultiTapeTM 2 Bool FromSuccToClearStates :=
+  SuccThenComp.combine TMclearWorktape0
     (fun k =>
       match k with
       | some (.inr .not_eq) => none
-      | some (.inr .is_eq)=> some (.inr TMStatesClearWorkTape0.intro)
+      | some (.inr .is_eq)=> some (.inr TMclearWorktape0_States.intro)
       | x => x.map .inl
     )
     (fun k =>
@@ -53,6 +52,6 @@ noncomputable def divisibilityInitCfg (input : List Bool) (q : ℕ) :
     Turing.Cfg 2 Bool DivisibilityStates input :=
   {
     DecideDivisibility.initCfg input with
-    workTapes := fun i => if i = 1 then natToTape q else fun _ => none
-    workTapePos := fun _ => 1
+      workTapes   := fun i => if i = 1 then natToTape q else fun _ => none
+      workTapePos := fun _ => 1
   }

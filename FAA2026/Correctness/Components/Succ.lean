@@ -1,5 +1,6 @@
 import Cslib
 import FAA2026.TM.Components.Succ
+import FAA2026.Encoding.Binary
 
 /-!
 TMsucc correctness theorems and proofs
@@ -38,16 +39,6 @@ theorem succ_correct_zero_steps (n : List Bool) (q : ℤ → Option Bool) :
 open Relation
 
 abbrev SuccCfg (n : List Bool) := Turing.Cfg 2 Bool TMsucc_States n
-
-/-- binary digits of `q`, least significant first -/
-def toBits : ℕ → List Bool
-  | 0 => []
-  | q + 1 => ((q + 1) % 2 == 1) :: toBits ((q + 1) / 2)
-decreasing_by omega
-
-/-- LSB at cell 1 (under the start head), higher bits at cells 0, -1, … -/
-def natToTape (q : ℕ) : ℤ → Option Bool :=
-  fun i => if i ≤ 1 then (toBits q)[(1 - i).toNat]? else none
 
 lemma natToTape_head {q : ℕ} (hq : q ≠ 0) : natToTape q 1 ≠ none := by
   cases q with
