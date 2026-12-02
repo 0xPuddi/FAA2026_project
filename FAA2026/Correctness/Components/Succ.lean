@@ -34,7 +34,7 @@ theorem succ_correct_zero_steps (n : List Bool) (q : ℤ → Option Bool) :
     Relation.RelatesInSteps (fun c c' => (c, c') ∈ TMsucc.stepRel n) (cfg0 n q) (cfg0 n q) 0 := by
   constructor
 
--- The following is done AI slop:
+-- ↓ MADE BY AI ↓ --
 
 open Relation
 
@@ -53,3 +53,5 @@ theorem succ_correct (n : List Bool) (q : ℕ) :
       d.workTapes 0 = natToTape (q + 1) := by
   -- The carry phase produces the successor tape. The reset phase only moves the head.
   sorry
+
+-- ↑ MADE BY AI ↑ --
