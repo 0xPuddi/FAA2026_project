@@ -3,10 +3,7 @@ import Cslib
 /-!
 TMcompareQN assumes that q is on worktape 1 and n is on worktape 0.
 
-The TM compares whether q on worktape 0 and n on worktape 1 are equal.
-
-Problem: shouldn't the TM check if the divisor n of q is a multiple
-          instead od just checking that they are equal?
+TMcompareQN compares whether q on worktape 1 and n on worktape 0 are equal.
 -/
 
 
