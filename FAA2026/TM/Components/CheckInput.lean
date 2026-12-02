@@ -12,7 +12,7 @@ inputh length modulo the divisor
 /-
 States
 -/
-inductive TMStates_check_input where
+inductive TMcheckInput_States where
   | intro
   | not_none
   | does_divide
@@ -23,7 +23,7 @@ inductive TMStates_check_input where
 Worktape transitions
 -/
 def TMcheckInput_WorktapeTransitions
-  (_s : TMStates_check_input)
+  (_s : TMcheckInput_States)
   (_work : Fin 2 → Option Bool) :
     -- Option (Option Bool) represents with
     --  inner bool, which symbol has to be written on tape
@@ -37,10 +37,10 @@ def TMcheckInput_WorktapeTransitions
 State transitions
 -/
 def TMchceckInput_StateTransitions
-  (s : TMStates_check_input)
+  (s : TMcheckInput_States)
   (input : Option Bool)
   (work : Fin 2 → Option Bool) :
-    Option TMStates_check_input :=
+    Option TMcheckInput_States :=
   match s, input, (work 0) with
   -- ensures input tape is null???
   | .intro, some _, _      => some .not_none
@@ -56,10 +56,10 @@ def TMchceckInput_StateTransitions
 Transition Function
 -/
 def TMcheckInput_TransitionFunction
-  (s : TMStates_check_input)
+  (s : TMcheckInput_States)
   (input : Option Bool)
   (work : Fin 2 → Option Bool) :
-    Turing.Action 2 Bool TMStates_check_input :=
+    Turing.Action 2 Bool TMcheckInput_States :=
   {
     inputTape := SignType.zero
     workTapes := TMcheckInput_WorktapeTransitions s work
@@ -71,5 +71,5 @@ def TMcheckInput_TransitionFunction
 /-
 TMcheckInput definition
 -/
-def TMcheckInput : Turing.MultiTapeTM 2 Bool TMStates_check_input :=
+def TMcheckInput : Turing.MultiTapeTM 2 Bool TMcheckInput_States :=
   Turing.MultiTapeTM.ofTr .intro TMcheckInput_TransitionFunction
