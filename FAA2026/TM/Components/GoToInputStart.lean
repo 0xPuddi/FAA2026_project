@@ -11,7 +11,7 @@ It assumes the input head is anywhere on asserted input cells
 /-
 States
 -/
-inductive TMgoToInputStartt_States where
+inductive TMgoToInputStart_States where
   | intro
   | halt
 
@@ -19,13 +19,9 @@ inductive TMgoToInputStartt_States where
 /-
 Input tape transitions
 -/
-def TMgoToInputStartt_InputtapeTransitions
+def TMgoToInputStart_InputtapeTransitions
   (s : TMgoToInputStartt_States)
   (input : Option Bool) :
-    -- Option (Option Bool) represents with
-    --  inner bool, which symbol has to be written on tape
-    --  outer bool, if the machien writes it or not
-    -- SignType represents where head moves to left/zero/right
     SignType :=
   match s, input with
   -- on last we move it back on input symbol
@@ -39,7 +35,7 @@ def TMgoToInputStartt_InputtapeTransitions
 /-
 Worktape transitions
 -/
-def TMgoToInputStartt_WorktapeTransitions
+def TMgoToInputStart_WorktapeTransitions
   (_s : TMgoToInputStartt_States)
   (_work : Fin 2 → Option Bool) :
     Fin 2 → (Option (Option Bool)) × SignType :=
@@ -65,7 +61,7 @@ def TMchceckInput_StateTransitions
 /-
 Transition Function
 -/
-def TMgoToInputStartt_TransitionFunction
+def TMgoToInputStart_TransitionFunction
   (s : TMgoToInputStartt_States)
   (input : Option Bool)
   (work : Fin 2 → Option Bool) :
@@ -81,5 +77,5 @@ def TMgoToInputStartt_TransitionFunction
 /-
 TMgoToInputStartt definition
 -/
-def TMgoToInputStartt : Turing.MultiTapeTM 2 Bool TMgoToInputStartt_States :=
-  Turing.MultiTapeTM.ofTr .intro TMgoToInputStartt_TransitionFunction
+def TMgoToInputStartt : Turing.MultiTapeTM 2 Bool TMgoToInputStart_States :=
+  Turing.MultiTapeTM.ofTr .intro TMgoToInputStart_TransitionFunction
