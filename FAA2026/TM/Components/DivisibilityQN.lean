@@ -24,7 +24,7 @@ abbrev TMdivisibilityQN_States := TMsuccToClear_States ⊕ TMcheckInput_States
 Concatentaion of succ and clear
 -/
 noncomputable def TMsuccThenComp : Turing.MultiTapeTM 2 Bool TMsuccThenComp_States :=
-  TMsucc.seq TMcompareQN
+  (TMsucc 0).seq TMcompareQN
 
 /-
 Concatentaion of succ and clear

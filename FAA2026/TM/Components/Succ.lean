@@ -1,9 +1,11 @@
 import Cslib
 
 /-!
-TMsucc increments worktape 0 by one and moves the input head one to the right.
+TMsucc increments worktape t by one and moves the input head one to the right.
 
-When the TM reaches halt state, the head of worktape 0 is on the LSB.
+When the TM reaches halt state, the head of worktape t is on the LSB.
+
+We parametrized the TM so that it could be used to compute divisibility and increment q within TMlam
 -/
 
 
@@ -23,6 +25,7 @@ deriving DecidableEq
 Worktape transitions
 -/
 def TMsucc_WorktapeTransitions
+  (t : Fin 2)
   (s : TMsucc_States)
   (work : Fin 2 → Option Bool) :
     Fin 2 → (Option (Option Bool)) × SignType :=
@@ -34,7 +37,7 @@ def TMsucc_WorktapeTransitions
   | .incr, some true =>
     -- from incr and 1 in worktape 0
     fun k =>
-      if k = 0 then
+      if k = t then
         -- write 0 in worktape 0 and go left
         (some (some false), SignType.neg)
       else
@@ -43,7 +46,7 @@ def TMsucc_WorktapeTransitions
   | .incr, _ =>
     -- from incr and empty cell or zero
     fun k =>
-      if k = 0 then
+      if k = t then
         -- write 1 in worktape 0 and stay
         (some (some true), SignType.zero)
       else
@@ -54,7 +57,7 @@ def TMsucc_WorktapeTransitions
     fun k => (
       -- no writing on both
       none,
-      if k = 0 then
+      if k = t then
         -- go left worktape 0: LSB
         SignType.neg
       else
@@ -66,7 +69,7 @@ def TMsucc_WorktapeTransitions
     fun k => (
       -- no writing on both
       none,
-      if k = 0 then
+      if k = t then
         -- go right worktape 0
         SignType.pos
       else
@@ -82,11 +85,12 @@ def TMsucc_WorktapeTransitions
 State transitions
 -/
 def TMsucc_StateTransitions
+  (t : Fin 2)
   (s : TMsucc_States)
   (work : Fin 2 → Option Bool) :
     Option TMsucc_States :=
   -- directly on state and worktape 0 cells
-  match s, work 0 with
+  match s, work t with
   -- move to increment
   | .intro, _ =>          TMsucc_States.incr
   -- keep incrementing until empty or zero
@@ -105,6 +109,7 @@ def TMsucc_StateTransitions
 Transition Function
 -/
 def TMsucc_TransitionFunction
+  (t : Fin 2)
   (s : TMsucc_States)
   (_input : Option Bool)
   (work : Fin 2 → Option Bool) :
@@ -112,15 +117,15 @@ def TMsucc_TransitionFunction
   {
     -- input head never moves
     inputTape := SignType.zero
-    workTapes := TMsucc_WorktapeTransitions s work
+    workTapes := TMsucc_WorktapeTransitions t s work
     -- nothing on output tape
     output    := none
-    state     := TMsucc_StateTransitions s work
+    state     := TMsucc_StateTransitions t s work
   }
 
 
 /-
 TMsucc definition
 -/
-def TMsucc : Turing.MultiTapeTM 2 Bool TMsucc_States :=
-  Turing.MultiTapeTM.ofTr .intro TMsucc_TransitionFunction
+def TMsucc (t : Fin 2) : Turing.MultiTapeTM 2 Bool TMsucc_States :=
+  Turing.MultiTapeTM.ofTr .intro (TMsucc_TransitionFunction t)
