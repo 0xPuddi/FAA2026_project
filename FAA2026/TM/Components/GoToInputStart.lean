@@ -20,7 +20,7 @@ inductive TMgoToInputStart_States where
 Input tape transitions
 -/
 def TMgoToInputStart_InputtapeTransitions
-  (s : TMgoToInputStartt_States)
+  (s : TMgoToInputStart_States)
   (input : Option Bool) :
     SignType :=
   match s, input with
@@ -36,7 +36,7 @@ def TMgoToInputStart_InputtapeTransitions
 Worktape transitions
 -/
 def TMgoToInputStart_WorktapeTransitions
-  (_s : TMgoToInputStartt_States)
+  (_s : TMgoToInputStart_States)
   (_work : Fin 2 → Option Bool) :
     Fin 2 → (Option (Option Bool)) × SignType :=
   fun _ => (none, SignType.zero)
@@ -46,9 +46,9 @@ def TMgoToInputStart_WorktapeTransitions
 State transitions
 -/
 def TMchceckInput_StateTransitions
-  (s : TMgoToInputStartt_States)
+  (s : TMgoToInputStart_States)
   (input : Option Bool) :
-    Option TMgoToInputStartt_States :=
+    Option TMgoToInputStart_States :=
   match s, input with
   -- until we reach the right end of it
   | .intro, none  => some .halt
@@ -62,13 +62,13 @@ def TMchceckInput_StateTransitions
 Transition Function
 -/
 def TMgoToInputStart_TransitionFunction
-  (s : TMgoToInputStartt_States)
+  (s : TMgoToInputStart_States)
   (input : Option Bool)
   (work : Fin 2 → Option Bool) :
-    Turing.Action 2 Bool TMgoToInputStartt_States :=
+    Turing.Action 2 Bool TMgoToInputStart_States :=
   {
-    inputTape := TMgoToInputStartt_InputtapeTransitions s input
-    workTapes := TMgoToInputStartt_WorktapeTransitions s work
+    inputTape := TMgoToInputStart_InputtapeTransitions s input
+    workTapes := TMgoToInputStart_WorktapeTransitions s work
     output    := none
     state     := TMchceckInput_StateTransitions s input
   }
