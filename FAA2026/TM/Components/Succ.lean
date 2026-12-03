@@ -1,11 +1,13 @@
 import Cslib
 
 /-!
-TMsucc increments worktape t by one and moves the input head one to the right.
+TMsucc increments worktape t by one and moves the input head one to
+  the right.
 
 When the TM reaches halt state, the head of worktape t is on the LSB.
 
-We parametrized the TM so that it could be used to compute divisibility and increment q within TMlam
+We parametrized the TM so that it could be used to increment the counter
+  for compute divisibility and increment q within TMlam
 -/
 
 
@@ -29,8 +31,8 @@ def TMsucc_WorktapeTransitions
   (s : TMsucc_States)
   (work : Fin 2 → Option Bool) :
     Fin 2 → (Option (Option Bool)) × SignType :=
-  -- working only on worktape 0
-  match s, (work 0) with
+  -- working only on worktape t
+  match s, (work t) with
   | .intro, _ =>
     -- from intro state we stay still
     fun _ => (none, SignType.zero)
@@ -38,19 +40,19 @@ def TMsucc_WorktapeTransitions
     -- from incr and 1 in worktape 0
     fun k =>
       if k = t then
-        -- write 0 in worktape 0 and go left
+        -- write 0 in worktape t and go left
         (some (some false), SignType.neg)
       else
-        -- stay still on worktape 1
+        -- stay still on worktape t
         (none, SignType.zero)
   | .incr, _ =>
     -- from incr and empty cell or zero
     fun k =>
       if k = t then
-        -- write 1 in worktape 0 and stay
+        -- write 1 in worktape t and stay
         (some (some true), SignType.zero)
       else
-        -- stay still on worktape 1
+        -- stay still on worktape t
         (none, SignType.zero)
   | .reset, none =>
     -- if reset and empty cell
@@ -58,10 +60,10 @@ def TMsucc_WorktapeTransitions
       -- no writing on both
       none,
       if k = t then
-        -- go left worktape 0: LSB
+        -- go left worktape t: LSB
         SignType.neg
       else
-        -- stay still on wtape 1
+        -- stay still on wtape t
         SignType.zero
     )
   | .reset, _ =>
@@ -70,14 +72,14 @@ def TMsucc_WorktapeTransitions
       -- no writing on both
       none,
       if k = t then
-        -- go right worktape 0
+        -- go right worktape t
         SignType.pos
       else
-        -- stay still on wtape 1
+        -- stay still on wtape t
         SignType.zero
     )
   | .halt, _ =>
-    -- stop
+    -- still
     fun _ => (none, SignType.zero)
 
 

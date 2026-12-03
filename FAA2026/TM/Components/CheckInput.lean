@@ -1,7 +1,7 @@
 import Cslib
 
 /-!
-TMcheckInput checks the input symbol without moving any heads.
+TMcheckInput checks the input symbol without moving any working heads.
 At the end of input, an empty work tape 0 means that the divisor divides the input length.
 
 It assumes that the working tape 0 holds the remainder of the
@@ -17,6 +17,25 @@ inductive TMcheckInput_States where
   | not_none
   | does_divide
   | does_not_divide
+
+
+/-
+Input tape transitions
+-/
+def TMcheckInput_InputtapeTransitions
+  (s : TMcheckInput_States)
+  (input : Option Bool) :
+    -- Option (Option Bool) represents with
+    --  inner bool, which symbol has to be written on tape
+    --  outer bool, if the machien writes it or not
+    -- SignType represents where head moves to left/zero/right
+    SignType :=
+  match s, input with
+  -- on last we move it back on input symbol
+  | .intro, none      => SignType.neg
+  -- any symbol we move input right
+  | .intro, _         => SignType.pos
+  | _, _              => SignType.zero
 
 
 /-
@@ -42,13 +61,13 @@ def TMchceckInput_StateTransitions
   (work : Fin 2 → Option Bool) :
     Option TMcheckInput_States :=
   match s, input, (work 0) with
-  -- ensures input tape is null???
+  -- if input tape is not empty, continue
   | .intro, some _, _      => some .not_none
-  -- if no symbol in worktape 0 n divides q
+  -- if no symbol on both, the input and the worktape 0 q divides n
   | .intro, none,   none   => some .does_divide
-  -- if symbol in worktape 0 n doesnt divide q
+  -- if no symbol on input tape and in worktape 0 q doesnt divide n
   | .intro, none,   some _ => some .does_not_divide
-  -- any other case is not handled
+  -- any other case is not handled, halted
   | _, _, _ => none
 
 
@@ -61,7 +80,7 @@ def TMcheckInput_TransitionFunction
   (work : Fin 2 → Option Bool) :
     Turing.Action 2 Bool TMcheckInput_States :=
   {
-    inputTape := SignType.zero
+    inputTape := TMcheckInput_InputtapeTransitions s input
     workTapes := TMcheckInput_WorktapeTransitions s work
     output    := none
     state     := TMchceckInput_StateTransitions s input work

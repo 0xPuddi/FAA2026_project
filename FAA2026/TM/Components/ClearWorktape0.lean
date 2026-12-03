@@ -29,8 +29,8 @@ def TMclearWorktape0_WorktapeTransitions
   -- move to MSB, leave wtape 1 head still
   | .intro, _ => fun k => if k = 0 then (none, SignType.neg) else (none, SignType.zero)
   -- move to MSB, first time we reach none move right as we are at MSB, wtape 1 still
-  | .move_left, none => fun k => if k = 0 then (none, SignType.pos) else (none, SignType.zero)
-  | .move_left, _ =>    fun k => if k = 0 then (none, SignType.neg) else (none, SignType.zero)
+  | .move_left, none  =>  fun k => if k = 0 then (none, SignType.pos) else (none, SignType.zero)
+  | .move_left, _     =>  fun k => if k = 0 then (none, SignType.neg) else (none, SignType.zero)
   -- move to LSB, first time we reach none move left as we are at LSB,
   --  erase any symbol that we encounter, wtape 1 still
   | .set_zero, none =>  fun k => if k = 0 then (none,      SignType.neg) else (none, SignType.zero)

@@ -2,7 +2,7 @@ import Cslib
 import FAA2026.TM.Components.Succ
 import FAA2026.TM.Components.CheckInput
 import FAA2026.TM.Components.ClearWorktape0
-import FAA2026.TM.Components.CompareQN
+import FAA2026.TM.Components.CompareQ
 import FAA2026.Encoding.Binary
 
 /-!
@@ -13,7 +13,7 @@ TMdivisibilityQN composition
 /-
 Disjoint sets of components TMs to produce States
 -/
-abbrev TMsuccThenComp_States := TMsucc_States ⊕ TMcompareQN_States
+abbrev TMsuccThenComp_States := TMsucc_States ⊕ TMcompareQ_States
 
 abbrev TMsuccToClear_States := TMsuccThenComp_States ⊕ TMclearWorktape0_States
 
@@ -24,7 +24,7 @@ abbrev TMdivisibilityQN_States := TMsuccToClear_States ⊕ TMcheckInput_States
 Concatentaion of succ and clear
 -/
 noncomputable def TMsuccThenComp : Turing.MultiTapeTM 2 Bool TMsuccThenComp_States :=
-  (TMsucc 0).seq TMcompareQN
+  (TMsucc 0).seq TMcompareQ
 
 /-
 Concatentaion of succ and clear
@@ -34,13 +34,13 @@ noncomputable def TMsuccToClear : Turing.MultiTapeTM 2 Bool TMsuccToClear_States
     (fun k =>
       match k with
       | some (.inr .not_eq) => none
-      | some (.inr .is_eq)=> some (.inr TMclearWorktape0_States.intro)
-      | x => x.map .inl
+      | some (.inr .is_eq)  => some (.inr TMclearWorktape0_States.intro)
+      | x                   => x.map .inl
     )
     (fun k =>
       match k with
-      | some .halt => none
-      | x => x.map .inr
+      | some .halt  => none
+      | x           => x.map .inr
     )
   (.inl TMsuccThenComp.q₀)
 
@@ -52,13 +52,13 @@ noncomputable def TMdivisibilityQN : Turing.MultiTapeTM 2 Bool TMdivisibilityQN_
   TMsuccToClear.combine TMcheckInput
   (fun k =>
     match k with
-    | none => some (.inr TMcheckInput.q₀)
-    | x => x.map .inl
+    | none  => some (.inr TMcheckInput.q₀)
+    | x     => x.map .inl
   )
   (fun k =>
     match k with
-    | some (.not_none) => some (.inl TMsuccToClear.q₀)
-    | x => x.map .inr
+    | some (.not_none)  => some (.inl TMsuccToClear.q₀)
+    | x                 => x.map .inr
   )
   (.inr TMcheckInput.q₀)
 

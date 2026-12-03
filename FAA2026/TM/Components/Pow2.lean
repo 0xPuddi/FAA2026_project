@@ -1,7 +1,7 @@
 import Cslib
 
 /-!
-TMpow2 assumes that q lies on worktape 0, head can be positioned anywhere as,
+TMpow2 assumes that q lies on worktape 1, head can be positioned anywhere as,
   long as it is on a non empty cell it then checks whether it is a power of 2
   by moving all th way to the MSB then ensuring it encounters at most one asserted
   bit moves all the way to the LSB.
@@ -63,11 +63,12 @@ def TMpow2_StateTransitions
   -- go to LSB checking for first asserted bit
   | .scan_zero, some false => some .scan_zero
   | .scan_zero, some true  => some .scan_one
-  -- Exactly one asserted bit found
+  -- exactly one asserted bit found
   | .scan_one, some false => some .scan_one
   -- scan_one sees one, intro sees none, scan_zero sees none
   -- terminate with by output
   | _, _ => none
+
 
 /-
 Output return
@@ -88,6 +89,7 @@ def TMpow2_Output
   | .scan_one,  some true => some false
   -- anything else unhandled
   | _, _ => none
+
 
 /-
 Transition Function
