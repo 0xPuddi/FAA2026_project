@@ -1,0 +1,117 @@
+import Cslib
+import FAA2026.TM.Components.Succ
+import FAA2026.TM.Components.Pow2
+import FAA2026.TM.Components.DivisibilityQN
+import FAA2026.TM.Components.GoToInputStart
+import FAA2026.TM.Components.InitQ
+
+/-!
+TMlam is the turnig machine responsible for deciding the
+  Alt and Mehlhorn unary non regular language in O(log log n)
+  space
+
+The TM runs the following algorithm:
+
+input: n ∈ N;
+  q ← 1;
+  repeat:
+    q ← q + 1;
+    p ← n mod q
+      until p ≠ 0;
+  if q is a power of two, accept, else reject;
+
+The TM is built via components machines like,
+  TMsucc
+  TMdivisibilityQN
+  TMpow2
+
+See report for a diagram on how TMs are concatenated.
+
+The TMlam on start writes 1 on tape 1, which is the first value of q
+  then calls TNdivisibilityQN to check whether q divides n or not.
+  If it does not divide it, it adds one to q with TMsucc, else it calls
+  TMpow2 to check whether q is a power of 2 or not, and, respectively,
+  accept or rejects
+-/
+
+
+/-
+Disjoint sets of components TMs to produce States
+-/
+abbrev TMsuccThenGoToInputStart_States := TMsucc_States ⊕ TMgoToInputStart_States
+
+abbrev TMloopDivisbilityQN_States := TMsuccThenGoToInputStart_States ⊕ TMdivisibilityQN_States
+
+abbrev TMinitThenLoop_States := TMinitQ_States ⊕ TMloopDivisbilityQN_States
+
+abbrev TMlam_States := TMinitThenLoop_States ⊕ TMpow2_States
+
+/-
+TMloopDivisbilityQN is the concatentaion TMdivisibilityQN, TMgoToInputLSB and TMsucc for q
+  that provides the inner execution, which is responsible to find the first divisor of n
+
+At first, TMlam enters directly to TMdivisibilityQN
+Then as soon as TMdivisibility completes, if q divides n transition will be handled by TMlam
+  else if q does not divide n we have to traverse towards TMsucc that increments q, and redirect
+  once halted, to the TM resetting the input tape head, to prepare for the next TMdvisibilityQN
+  execution
+
+The TMsuccThenGoToInputStart combines the TMsucc for q and TMgoToInputStart
+-/
+noncomputable def TMsuccThenGoToInputStart :
+  Turing.MultiTapeTM 2 Bool TMsuccThenGoToInputStart_States :=
+    (TMsucc 1).seq TMgoToInputStart
+
+noncomputable def TMloopDivisbilityQN :
+  Turing.MultiTapeTM 2 Bool TMloopDivisbilityQN_States :=
+    TMsuccThenGoToInputStart.combine TMdivisibilityQN
+      -- after the TMsuccThenGoToInputStart machine
+      (fun k =>
+        match k with
+        -- when we halt we move to the beginning of TMdivisibilityQN
+        | none => some (.inr TMdivisibilityQN.q₀)
+        -- preserves the states as TM continues
+        | x => x.map .inl
+      )
+      -- after the TMdivisibilityQN machine
+      (fun k =>
+        match k with
+        -- if q doesnt divide n we increment q, reset input and loop again
+        | some (.inr .does_not_divide) => some (.inl TMsuccThenGoToInputStart.q₀)
+        -- if q divides n we halt and let TMlam handle it
+        | some (.inr .does_divide) => none
+        -- preserves the states as TM continues
+        | x => x.map .inr
+      )
+      -- the start of the machine is by checking input,
+      -- then moves to increment, compare and the loop goes on
+      (.inr (.inr TMcheckInput.q₀))
+
+
+/-
+TMinitThenLoop is composed by the initialization function, then
+  immediately starts the loop computation
+-/
+noncomputable def TMinitThenLoop :
+  Turing.MultiTapeTM 2 Bool TMinitThenLoop_States :=
+    TMinitQ.seq TMloopDivisbilityQN
+
+
+/-
+TMlam definition
+-/
+noncomputable def TMlam : Turing.MultiTapeTM 2 Bool TMlam_States :=
+  TMinitThenLoop.combine TMpow2
+    (fun k =>
+      match k with
+      -- when q divides n we check whether q is a power of 2
+      | some (.inr (.inr (.inr .does_divide))) => some (.inr TMpow2.q₀)
+      | x => x.map .inl
+    )
+  -- we always give back the state as when the TMpow2 concludes,
+  --  the execution terminates with either acceptance or rejection
+    (fun k =>
+      match k with
+      | x => x.map .inr
+    )
+    (.inl TMinitThenLoop.q₀)
