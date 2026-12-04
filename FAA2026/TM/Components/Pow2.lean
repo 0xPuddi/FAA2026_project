@@ -18,7 +18,7 @@ States
 -/
 inductive TMpow2_States where
   | intro
-  | to_msb
+  | to_lsb
   | scan_zero
   | scan_one
 deriving DecidableEq
@@ -34,13 +34,13 @@ def TMpow2_WorktapeTransitions
   match s, (work 1) with
   -- on intro dont move
   | .intro, _ => fun _ => (none, SignType.zero)
-  -- on any non empty cell we move to the MSB
-  | .to_msb, some _ => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
-  -- on the first empty move to the actual MSB
-  | .to_msb, none   => fun k => if k = 1 then (none, SignType.pos) else (none, SignType.zero)
-  -- move towards LSB
-  | .scan_zero, some _ => fun k => if k = 1 then (none, SignType.pos) else (none, SignType.zero)
-  | .scan_one,  some _ => fun k => if k = 1 then (none, SignType.pos) else (none, SignType.zero)
+  -- on any non empty cell we move to the LSB
+  | .to_lsb, some _ => fun k => if k = 1 then (none, SignType.pos) else (none, SignType.zero)
+  -- on the first empty move to the actual LSB
+  | .to_lsb, none   => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
+  -- move towards MSB
+  | .scan_zero, some _ => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
+  | .scan_one,  some _ => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
   -- reached empty cell, we stop
   | _, _ => fun _ => (none, SignType.zero)
 
@@ -55,12 +55,12 @@ def TMpow2_StateTransitions
   -- intro has to read the LSB
   match s, (work 1) with
   -- make sure we are not on empty cells
-  | .intro, some _ => some .to_msb
-  -- find MSB
-  | .to_msb, some _ => some .to_msb
+  | .intro, some _ => some .to_lsb
+  -- find LSB
+  | .to_lsb, some _ => some .to_lsb
   -- MSB found, move to scan
-  | .to_msb, none   => some .scan_zero
-  -- go to LSB checking for first asserted bit
+  | .to_lsb, none   => some .scan_zero
+  -- go to MSB checking for first asserted bit
   | .scan_zero, some false => some .scan_zero
   | .scan_zero, some true  => some .scan_one
   -- exactly one asserted bit found
