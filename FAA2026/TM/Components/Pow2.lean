@@ -19,6 +19,7 @@ States
 inductive TMpow2_States where
   | intro
   | to_lsb
+  | lsb_zero
   | scan_zero
   | scan_one
 deriving DecidableEq
@@ -38,6 +39,8 @@ def TMpow2_WorktapeTransitions
   | .to_lsb, some _ => fun k => if k = 1 then (none, SignType.pos) else (none, SignType.zero)
   -- on the first empty move to the actual LSB
   | .to_lsb, none   => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
+  -- if LSB is zero keep moving left
+  | .lsb_zero, some false => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
   -- move towards MSB
   | .scan_zero, some _ => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
   | .scan_one,  some _ => fun k => if k = 1 then (none, SignType.neg) else (none, SignType.zero)
@@ -58,8 +61,10 @@ def TMpow2_StateTransitions
   | .intro, some _ => some .to_lsb
   -- find LSB
   | .to_lsb, some _ => some .to_lsb
-  -- MSB found, move to scan
-  | .to_lsb, none   => some .scan_zero
+  -- MSB found, move to check if LSB is zero
+  | .to_lsb, none   => some .lsb_zero
+  -- it is zero
+  | .lsb_zero, some false   => some .scan_zero
   -- go to MSB checking for first asserted bit
   | .scan_zero, some false => some .scan_zero
   | .scan_zero, some true  => some .scan_one
@@ -87,6 +92,8 @@ def TMpow2_Output
   | .scan_one,  none => some true
   -- seen the second one, not a power of teo, reject
   | .scan_one,  some true => some false
+  -- seen a one as first LSB bit
+  | .lsb_zero, some true => some false
   -- anything else unhandled
   | _, _ => none
 
