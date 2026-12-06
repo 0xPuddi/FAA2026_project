@@ -37,7 +37,7 @@ def TMsucc_WorktapeTransitions
     -- from intro state we stay still
     fun _ => (none, SignType.zero)
   | .incr, some true =>
-    -- from incr and 1 in worktape 0
+    -- from incr and 1 in worktape t
     fun k =>
       if k = t then
         -- write 0 in worktape t and go left

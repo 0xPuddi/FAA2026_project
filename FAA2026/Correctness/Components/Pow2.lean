@@ -11,7 +11,7 @@ We model acceptance following standard Cslib definition,
 
 /-
 utility TM configuration that prepares the working tape to make
-the TMpow2 star from a proper LSB configuration, as assumed
+the TMpow2 star from a proper configuration, as assumed
 -/
 def pow2Cfg
   -- given a bit configures tapes
@@ -40,13 +40,13 @@ def pow2Cfg
 
 -- output, true
 def cfg1000 := pow2Cfg [true, false, false, false]
--- output, false
+-- output, true
 def cfg0001 := pow2Cfg [false, false, false, true]
 -- output, false
 def cfg0101 := pow2Cfg [false, true, false, true]
--- output, true
-def cfgZero := pow2Cfg [false]
 -- output, false
+def cfgZero := pow2Cfg [false]
+-- output, true
 def cfgOne := pow2Cfg [true]
 -- output, false
 def cfgEmpty := pow2Cfg []
@@ -103,12 +103,11 @@ theorem pow2_runFrom_halt (c : Turing.Cfg 2 Bool TMpow2_States []) (h : c.state 
 /-! ### one-step lemmas and the two phases -/
 
 /-! ===== shared proof body ===== -/
-
 theorem pow2_wt_fst (q : TMpow2_States) (w : Fin 2 → Option Bool) (i : Fin 2) :
     (TMpow2_WorktapeTransitions q w i).1 = none := by
-  unfold TMpow2_WorktapeTransitions
-  cases q <;> cases h : w 1 <;> simp (config := { failIfUnchanged := false }) only [Fin.isValue,
-    SignType.neg_eq_neg_one, SignType.zero_eq_zero] <;> (split) <;> (rfl)
+  cases q <;> cases h : w 1 <;> simp only [TMpow2_WorktapeTransitions, Fin.isValue, h,
+    SignType.neg_eq_neg_one, SignType.zero_eq_zero] <;>
+    (by_cases hi : i = 1 <;> simp [hi])
 
 theorem pow2_step_fields (c : Turing.Cfg 2 Bool TMpow2_States []) (q : TMpow2_States)
     (h : c.state = some q) :
@@ -236,22 +235,26 @@ theorem pow2_scan_one_true (bits : List Bool) (c) (p : Int)
     (by simp [TMpow2_Output, hsym])
   exact ⟨a1, by simpa using a4⟩
 
-theorem pow2_scan_end (bits : List Bool) (c) (q : TMpow2_States)
-    (hq : q = .scan_zero ∨ q = .scan_one) (hI : Pow2Inv bits c q (-1)) :
+theorem pow2_scan_end_zero (bits : List Bool) (c) (hI : Pow2Inv bits c .scan_zero (-1)) :
+    (TMpow2.step c).output = [false] := by
+  have hsym : c.workTapeSymbols 1 = none := by
+    rw [pow2_sym_at bits c _ _ hI]; simp
+  obtain ⟨a1, a2, a3, a4⟩ := pow2_move bits c .scan_zero none (-1) 0 (some false) hI
+    (by simp [TMpow2_StateTransitions, hsym])
+    (by simp [TMpow2_WorktapeTransitions, hsym, SignType.cast])
+    (by simp [TMpow2_Output, hsym])
+  simpa using a4
+
+-- scan_one reaching the end (exactly one 1 seen): accept
+theorem pow2_scan_end_one (bits : List Bool) (c) (hI : Pow2Inv bits c .scan_one (-1)) :
     (TMpow2.step c).output = [true] := by
   have hsym : c.workTapeSymbols 1 = none := by
     rw [pow2_sym_at bits c _ _ hI]; simp
-  rcases hq with rfl | rfl
-  · obtain ⟨a1, a2, a3, a4⟩ := pow2_move bits c .scan_zero none (-1) 0 (some true) hI
-      (by simp [TMpow2_StateTransitions, hsym])
-      (by simp [TMpow2_WorktapeTransitions, hsym, SignType.cast])
-      (by simp [TMpow2_Output, hsym])
-    simpa using a4
-  · obtain ⟨a1, a2, a3, a4⟩ := pow2_move bits c .scan_one none (-1) 0 (some true) hI
-      (by simp [TMpow2_StateTransitions, hsym])
-      (by simp [TMpow2_WorktapeTransitions, hsym, SignType.cast])
-      (by simp [TMpow2_Output, hsym])
-    simpa using a4
+  obtain ⟨a1, a2, a3, a4⟩ := pow2_move bits c .scan_one none (-1) 0 (some true) hI
+    (by simp [TMpow2_StateTransitions, hsym])
+    (by simp [TMpow2_WorktapeTransitions, hsym, SignType.cast])
+    (by simp [TMpow2_Output, hsym])
+  simpa using a4
 
 /-- scanning phase: `m` cells (positions `m-1, …, 0`) are still to be read -/
 theorem pow2_phase2 (bits : List Bool) :
@@ -259,28 +262,27 @@ theorem pow2_phase2 (bits : List Bool) :
       (bits.drop m).count true ≤ 1 →
       Pow2Inv bits c (if (bits.drop m).count true = 0 then .scan_zero else .scan_one)
         ((m : Int) - 1) →
-      (TMpow2.runFrom c (m+1)).output = if bits.count true ≤ 1 then [true] else [false] := by
+      (TMpow2.runFrom c (m+1)).output = if bits.count true = 1 then [true] else [false] := by
   intro m
   induction m with
   | zero =>
     intro _ c hs hI
     rw [pow2_runFrom_one]
-    have hout : (TMpow2.step c).output = [true] := by
-      by_cases h0 : (bits.drop 0).count true = 0
-      · rw [ite_eq_left h0] at hI
-        exact pow2_scan_end bits c .scan_zero (Or.inl rfl) (by simpa using hI)
-      · rw [ite_eq_right h0] at hI
-        exact pow2_scan_end bits c .scan_one (Or.inr rfl) (by simpa using hI)
-    rw [hout, ite_eq_left (by simpa using hs)]
+    have hs' : bits.count true ≤ 1 := by simpa using hs
+    by_cases h0 : (bits.drop 0).count true = 0
+    · rw [ite_eq_left h0] at hI
+      have hout := pow2_scan_end_zero bits c (by simpa using hI)
+      have h0' : bits.count true = 0 := by simpa using h0
+      rw [hout, ite_eq_right (show ¬ bits.count true = 1 by omega)]
+    · rw [ite_eq_right h0] at hI
+      have hout := pow2_scan_end_one bits c (by simpa using hI)
+      have h0' : bits.count true ≠ 0 := by simpa using h0
+      rw [hout, ite_eq_left (show bits.count true = 1 by omega)]
   | succ m ih =>
     intro hm c hs hI
-    have hK : (bits.take (m+1)).count true + (bits.drop (m+1)).count true = bits.count true := by
-      rw [← List.count_append, List.take_append_drop]
-    have hK' : (bits.drop (m+1)).count true ≤ bits.count true := by omega
     have hdrop : bits.drop m = bits[m] :: bits.drop (m+1) := List.drop_eq_getElem_cons (by omega)
     have hget : bits[m]? = some bits[m] := by simp [show m < bits.length by omega]
     have hpos : ((m + 1 : Nat) : Int) - 1 = (m : Int) := by omega
-    have hpos' : (((m + 1 : Nat) : Int) - 1).toNat = m := by omega
     rw [hpos] at hI
     generalize hbdef : bits[m] = b at hdrop hget
     rw [pow2_runFrom_succ]
@@ -293,15 +295,16 @@ theorem pow2_phase2 (bits : List Bool) :
       cases b
       · have hI' := pow2_scan_zero_false bits c _ hI hm0 hgetp
         refine ih (by omega) _ (by simp [hdc, h0]) ?_
-        rw [ite_eq_left (by simp [hdc, h0])]; exact hI'
+        rw [ite_eq_left (show (bits.drop m).count true = 0 by simp [hdc, h0])]; exact hI'
       · have hI' := pow2_scan_zero_true bits c _ hI hm0 hgetp
         refine ih (by omega) _ (by simp [hdc, h0]) ?_
-        rw [ite_eq_right (by simp [hdc, h0])]; exact hI'
+        rw [ite_eq_right (show ¬ (bits.drop m).count true = 0 by simp [hdc, h0])]; exact hI'
     · rw [ite_eq_right h0] at hI
       cases b
       · have hI' := pow2_scan_one_false bits c _ hI hm0 hgetp
         refine ih (by omega) _ (by simp [hdc]; omega) ?_
-        rw [ite_eq_right (by simp [hdc]; omega)]; simpa [hdc] using hI'
+        rw [ite_eq_right (show ¬ (bits.drop m).count true = 0 by simp [hdc]; omega)]
+        simpa [hdc] using hI'
       · obtain ⟨e1, e2⟩ := pow2_scan_one_true bits c _ hI hm0 hgetp
         have hKm : (bits.take m).count true + (bits.drop m).count true = bits.count true := by
           rw [← List.count_append, List.take_append_drop]
@@ -320,7 +323,7 @@ theorem pow2Cfg_output
     -- bounded by going all the way to LSB, to MSB and accepting
     (TMpow2.runFrom (pow2Cfg bits) (2 * bits.length + 3)).output =
       if bits.isEmpty then [false]
-      else if bits.count true ≤ 1 then [true]
+      else if bits.count true = 1 then [true]
       else [false] := by
   -- ↓ MADE BY AI ↓ --
   have hI0 : Pow2Inv bits (pow2Cfg bits) .intro 0 := ⟨rfl, rfl, rfl, rfl⟩
@@ -349,29 +352,28 @@ theorem pow2Cfg_output
           (by simp)
         simpa using this
     have h1 := P1 _ (Nat.le_refl _)
+    -- step onto the LSB, now in scan_zero
     have h2 := pow2_to_lsb_none (b :: bs) _ _ h1 (by omega) (by simp)
     rw [← pow2_runFrom_succ_right] at h2
-    have h2' : Pow2Inv (b :: bs)
-        (TMpow2.runFrom (pow2Cfg (b :: bs)) ((b :: bs).length + 2)) .scan_zero
-        (((b :: bs).length : Int) - 1) := h2
-    have h3 := pow2_phase2 (b :: bs) (b :: bs).length (Nat.le_refl _)
-      (TMpow2.runFrom (pow2Cfg (b :: bs)) ((b :: bs).length + 2)) (by simp)
-      (by simpa using h2')
-    rw [show 2 * (b :: bs).length + 3 = ((b :: bs).length + 1) + ((b :: bs).length + 2) by omega,
-      pow2_runFrom_add, h3]
+    -- phase 2: scan all `len` cells from LSB to MSB, then one final step
+    have h4 := pow2_phase2 (b :: bs) (b :: bs).length (Nat.le_refl _)
+      (TMpow2.runFrom (pow2Cfg (b :: bs)) ((b :: bs).length + 1 + 1))
+      (by simp)
+      (by simpa using h2)
+    rw [show 2 * (b :: bs).length + 3 =
+        ((b :: bs).length + 1) + ((b :: bs).length + 1 + 1) by omega,
+      pow2_runFrom_add, h4]
     simp
   -- ↑ MADE BY AI ↑ --
 
 
--- run TMpow2 with configuration zero for a single step
---  should accept the language, i.e. output true
 example : (TMpow2.runFrom cfg1000 11).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfg1000
   convert pow2Cfg_output [true, false, false, false] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
-example : (TMpow2.runFrom cfg0001 11).output = [false] := by
+example : (TMpow2.runFrom cfg0001 11).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfg0001
   convert pow2Cfg_output [false, false, false, true] using 1 ; norm_num
@@ -383,24 +385,18 @@ example : (TMpow2.runFrom cfg0101 11).output = [false] := by
   convert pow2Cfg_output [false, true, false, true] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
-example : (TMpow2.runFrom cfgZero 5).output = [true] := by
+example : (TMpow2.runFrom cfgZero 5).output = [false] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgZero
   convert pow2Cfg_output [false] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
--- a single one is returned as true since the tm looks whether the
--- string has only a single asserted bit, we can reject immediately
--- if the first bit is one, since it will always not be a power of 2
-example : (TMpow2.runFrom cfgOne 5).output = [false] := by
+example : (TMpow2.runFrom cfgOne 5).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgOne
   convert pow2Cfg_output [true] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
-
--- run TMpow2 with cfgEmpty for a single step
---  should reject the language, i.e. output false
 example : (TMpow2.runFrom cfgEmpty 3).output = [false] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgEmpty
