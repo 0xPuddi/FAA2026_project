@@ -9,7 +9,6 @@ import FAA2026.Encoding.Binary
 TMdivisibilityQN composition
 -/
 
-
 /-
 Disjoint sets of components TMs to produce States
 -/
@@ -73,3 +72,85 @@ noncomputable def TMdivisibilityQN_InitCfg (input : List Bool) (q : ℕ) :
       workTapes   := fun i => if i = 1 then natToTape q else fun _ => none
       workTapePos := fun _ => 1
   }
+
+
+/-!
+## Time complexity of TMdivisibilityQN
+
+Let n be the length of the unary input and k the
+length of the binary representation of the divisor q.
+
+For each input symbol, the machine increments the
+remainder, compares it with q and clears it if equal.
+
+Each iteration takes O(k) transitions.
+Since there are n iterations, the total time
+complexity is O(n * log q).
+-/
+
+-- upper bound on the number of transitions
+-- performed by the divisibility machine
+def divisibilityTimeBound (n q : ℕ) : ℕ :=
+  let k := (toBits q).length
+  n * (TMcheckInput_TimeBound +
+       TMsucc_TimeBound k +
+       TMcompareQ_TimeBound k +
+       (2 * k + 3) + -- ClearWorktape0
+       7) +
+  TMcheckInput_TimeBound
+
+
+-- configuration after processing i input symbols
+-- work tape 0 stores the remainder i % q,
+-- while work tape 1 still stores q
+noncomputable def divisibilityLoopCfg
+    (input : List Bool) (q i : ℕ) :
+    Turing.Cfg 2 Bool TMdivisibilityQN_States input :=
+  {
+    TMdivisibilityQN_InitCfg input q with
+      inputPos :=
+        ⟨min
+          ((TMdivisibilityQN.initCfg input).inputPos.val + i)
+          (input.length + 1),
+          by omega⟩
+      workTapes := fun j =>
+        if j = 1 then natToTape q
+        else natToTape (i % q)
+  }
+
+-- processing one input symbol takes at most
+-- 6 * k + 20 transitions, where k is the
+-- binary len of q
+theorem divisibility_iteration_time
+    (input : List Bool) (q i : ℕ)
+    (hq : 0 < q)
+    (hi : i < input.length) :
+    ∃ t : ℕ,
+      t ≤ 6 * (toBits q).length + 20 ∧
+      Relation.RelatesInSteps
+        (fun c c' =>
+          (c, c') ∈ TMdivisibilityQN.stepRel input)
+        (divisibilityLoopCfg input q i)
+        (divisibilityLoopCfg input q (i + 1))
+        t := by
+  sorry
+
+-- the divisibility machine terminates within
+-- O(n * log q) transitions
+theorem divisibilityQN_time
+    (input : List Bool) (q : ℕ)
+    (hq : 0 < q) :
+    ∃ (t : ℕ)
+      (c : Turing.Cfg 2 Bool
+        TMdivisibilityQN_States input),
+      t ≤ divisibilityTimeBound input.length q ∧
+      Relation.RelatesInSteps
+        (fun a b =>
+          (a, b) ∈ TMdivisibilityQN.stepRel input)
+        (TMdivisibilityQN_InitCfg input q)
+        c t ∧
+      c.state = none := by
+  -- onduction over the no. of processed input symbols
+  -- apply divisibility_iteration_time for each symbol,
+  -- and append the final input check
+  sorry

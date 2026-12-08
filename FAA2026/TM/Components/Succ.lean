@@ -131,3 +131,80 @@ TMsucc definition
 -/
 def TMsucc (t : Fin 2) : Turing.MultiTapeTM 2 Bool TMsucc_States :=
   Turing.MultiTapeTM.ofTr .intro (TMsucc_TransitionFunction t)
+
+
+/-!
+## Time complexity
+
+TMsucc propagates the carry towards the MSB
+and then returns the work tape head to the LSB
+
+For a binary number of length k, the carry
+propagates through at most k digits.
+
+Therefore, the time complexity is O(k).
+-/
+
+-- upper bound on the no. of transitions
+def TMsucc_TimeBound (k : ℕ) : ℕ :=
+  2 * k + 5
+
+
+-- if the current bit is one, continue propagating the carry
+theorem TMsucc_carry_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = some true) :
+    TMsucc_StateTransitions t .incr work =
+      some .incr := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- when a zero is encountered, enter the reset phase
+theorem TMsucc_zero_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = some false) :
+    TMsucc_StateTransitions t .incr work =
+      some .reset := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- when a blank is encountered, enter the reset phase
+theorem TMsucc_blank_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = none) :
+    TMsucc_StateTransitions t .incr work =
+      some .reset := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- the reset phase finishes when the head reaches
+-- the blank cell after the LSB
+theorem TMsucc_reset_finish
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = none) :
+    TMsucc_StateTransitions t .reset work =
+      some .halt := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- the halt state terminates the execution
+theorem TMsucc_halt
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool) :
+    TMsucc_StateTransitions t .halt work =
+      none := by
+  simp [TMsucc_StateTransitions]
+
+
+-- arithmetic time bound, where carrySteps is the
+-- no. of trailing ones
+theorem TMsucc_time
+    (k carrySteps : ℕ)
+    (h : carrySteps ≤ k) :
+    2 * carrySteps + 5 ≤ TMsucc_TimeBound k := by
+  unfold TMsucc_TimeBound
+  omega

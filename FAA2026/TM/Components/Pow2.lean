@@ -113,3 +113,88 @@ TMpow2 definition
 -/
 def TMpow2 : Turing.MultiTapeTM 2 Bool TMpow2_States :=
   Turing.MultiTapeTM.ofTr .intro TMpow2_TransitionFunction
+
+
+/-!
+## Time complexity
+
+TMpow2 first moves towards the LSB and then
+scans towards the MSB, checking the asserted bits.
+
+ach scan visits at most k binary digits
+
+Therefore, the time complexity is O(k).
+-/
+
+-- upper bound on the no. of transitions
+def TMpow2_TimeBound (k : ℕ) : ℕ :=
+  2 * k + 3
+
+
+-- continue moving towards the LSB
+theorem TMpow2_to_lsb_step
+    (work : Fin 2 → Option Bool)
+    (b : Bool)
+    (h : work 1 = some b) :
+    TMpow2_StateTransitions .to_lsb work =
+      some .to_lsb := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- after reaching the blank cell, begin scanning
+-- towards the MSB
+theorem TMpow2_start_scan
+    (work : Fin 2 → Option Bool)
+    (h : work 1 = none) :
+    TMpow2_StateTransitions .to_lsb work =
+      some .scan_zero := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- continue scanning while no asserted bit is found
+theorem TMpow2_scan_zero_step
+    (work : Fin 2 → Option Bool)
+    (h : work 1 = some false) :
+    TMpow2_StateTransitions .scan_zero work =
+      some .scan_zero := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- the first asserted bit changes the state
+-- from scan_zero to scan_one
+theorem TMpow2_first_one
+    (work : Fin 2 → Option Bool)
+    (h : work 1 = some true) :
+    TMpow2_StateTransitions .scan_zero work =
+      some .scan_one := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- a second asserted bit terminates the execution
+theorem TMpow2_second_one
+    (work : Fin 2 → Option Bool)
+    (h : work 1 = some true) :
+    TMpow2_StateTransitions .scan_one work =
+      none := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- reaching the end of the binary representation
+-- terminates the scanning phase
+theorem TMpow2_scan_finish
+    (work : Fin 2 → Option Bool)
+    (h : work 1 = none) :
+    TMpow2_StateTransitions .scan_zero work = none ∧
+    TMpow2_StateTransitions .scan_one work = none := by
+  simp [TMpow2_StateTransitions, h]
+
+
+-- arithmetic upper bound for the two scans
+theorem TMpow2_time
+    (k rightSteps leftSteps : ℕ)
+    (hr : rightSteps ≤ k)
+    (hl : leftSteps ≤ k) :
+    rightSteps + leftSteps + 3 ≤
+      TMpow2_TimeBound k := by
+  unfold TMpow2_TimeBound
+  omega

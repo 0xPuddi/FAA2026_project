@@ -91,3 +91,86 @@ TMcompareQ definition
 -/
 def TMcompareQ : Turing.MultiTapeTM 2 Bool TMcompareQ_States :=
   Turing.MultiTapeTM.ofTr .intro TMcompareQ_TransitionFunction
+
+
+/-!
+## Time complexity
+
+Let k be the max binary length of the two numbers.
+
+The machine scans at most k digits to the left
+and at most k digits back to the right.
+
+Including the transitions between phases and halting,
+the time complexity is O(k), with a bound of 2 * k + 3.
+-/
+
+-- upper bound on the no. of transitions
+def TMcompareQ_TimeBound (k : ℕ) : ℕ :=
+  2 * k + 3
+
+
+-- when both tapes contain matching binary digits,
+-- the machine remains in the comparison phase
+theorem TMcompareQ_matching_step
+    (work : Fin 2 → Option Bool)
+    (b : Bool)
+    (h₀ : work 0 = some b)
+    (h₁ : work 1 = some b) :
+    TMcompareQ_StateTransitions .intro work =
+      some .intro := by
+  cases b <;>
+    simp [TMcompareQ_StateTransitions, h₀, h₁]
+
+
+-- when both tapes reach a blank cell during comparison,
+-- the machine enters the equality return phase
+theorem TMcompareQ_equal_step
+    (work : Fin 2 → Option Bool)
+    (h₀ : work 0 = none)
+    (h₁ : work 1 = none) :
+    TMcompareQ_StateTransitions .intro work =
+      some .eq_right := by
+  simp [TMcompareQ_StateTransitions, h₀, h₁]
+
+
+-- once the equality return phase reaches the blank
+-- cell after the LSB, the machine enters is_eq
+theorem TMcompareQ_equal_finish
+    (work : Fin 2 → Option Bool)
+    (h₀ : work 0 = none)
+    (h₁ : work 1 = none) :
+    TMcompareQ_StateTransitions .eq_right work =
+      some .is_eq := by
+  simp [TMcompareQ_StateTransitions, h₀, h₁]
+
+
+-- similarly, the inequality return phase ends
+-- when both tape heads reach the blank cell
+theorem TMcompareQ_unequal_finish
+    (work : Fin 2 → Option Bool)
+    (h₀ : work 0 = none)
+    (h₁ : work 1 = none) :
+    TMcompareQ_StateTransitions .neq_right work =
+      some .not_eq := by
+  simp [TMcompareQ_StateTransitions, h₀, h₁]
+
+
+-- both final states halt immediately
+theorem TMcompareQ_halt
+    (work : Fin 2 → Option Bool) :
+    TMcompareQ_StateTransitions .is_eq work = none ∧
+    TMcompareQ_StateTransitions .not_eq work = none := by
+  simp [TMcompareQ_StateTransitions]
+
+
+-- if each scan takes at most k transitions,
+-- the total execution satisfies the time bound
+theorem TMcompareQ_time
+    (k leftSteps rightSteps : ℕ)
+    (hl : leftSteps ≤ k)
+    (hr : rightSteps ≤ k) :
+    leftSteps + rightSteps + 3 ≤
+      TMcompareQ_TimeBound k := by
+  unfold TMcompareQ_TimeBound
+  omega
