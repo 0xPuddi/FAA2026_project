@@ -1,7 +1,10 @@
 import Cslib
 
 /-!
-TMinitQ is responsible for setting q, on working tape 1, to 1
+TMinitQ is responsible for setting q, on working tape 1, to 2
+
+We make it initialize to 2 so that we can skip the first loop increase call
+  and maintain algorithm correctness
 -/
 
 
@@ -10,6 +13,7 @@ States
 -/
 inductive TMinitQ_States where
   | intro
+  | intro'
   | halt
 deriving DecidableEq
 
@@ -24,18 +28,21 @@ def TMinitQ_TransitionFunction
   Turing.Action 2 Bool TMinitQ_States :=
   {
     inputTape := SignType.zero
-    -- wokr tape transitions in line
+    -- work tape transitions in line
+    --
     workTapes := fun k =>
-      -- we write 1 to tape 1
-      if k = 1 ∧ s = .intro then
-        (some (some true), SignType.zero)
+      -- we write 10 (2) to tape 1
+      if k = 1 ∧ s ≠ .halt then
+        -- 1 then 0
+        (some (some (s = .intro)), SignType.zero)
       else
         (none, SignType.zero)
     output := none
     -- state transitions too
     state := match s with
       -- we halt immediately
-      | .intro => some .halt
+      | .intro => some .intro'
+      | .intro' => some .halt
       | .halt  => none
   }
 

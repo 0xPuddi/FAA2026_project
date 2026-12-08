@@ -314,6 +314,7 @@ theorem pow2_phase2 (bits : List Bool) :
         omega
 -- ↑ MADE BY AI ↑ --
 
+
 /-
 Utility theorem to prove examples, runs bits length plus two
   to make the TM terminate step of the TMpow2
