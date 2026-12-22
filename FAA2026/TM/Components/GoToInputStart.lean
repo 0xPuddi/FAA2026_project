@@ -45,7 +45,7 @@ def TMgoToInputStart_WorktapeTransitions
 /-
 State transitions
 -/
-def TMchceckInput_StateTransitions
+def TMgoToInputStart_StateTransitions
   (s : TMgoToInputStart_States)
   (input : Option Bool) :
     Option TMgoToInputStart_States :=
@@ -70,14 +70,14 @@ def TMgoToInputStart_TransitionFunction
     inputTape := TMgoToInputStart_InputtapeTransitions s input
     workTapes := TMgoToInputStart_WorktapeTransitions s work
     output    := none
-    state     := TMchceckInput_StateTransitions s input
+    state     := TMgoToInputStart_StateTransitions s input
   }
 
 
 /-
 TMgoToInputStartt definition
 -/
-def TMgoToInputStartt : Turing.MultiTapeTM 2 Bool TMgoToInputStart_States :=
+def TMgoToInputStart : Turing.MultiTapeTM 2 Bool TMgoToInputStart_States :=
   Turing.MultiTapeTM.ofTr .intro TMgoToInputStart_TransitionFunction
 
 

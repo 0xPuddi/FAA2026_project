@@ -58,7 +58,7 @@ def TMpow2_StateTransitions
   | .intro, some _ => some .to_lsb
   -- find LSB
   | .to_lsb, some _ => some .to_lsb
-  -- MSB found, move to scan
+  -- MSB found, move to check if LSB is zero
   | .to_lsb, none   => some .scan_zero
   -- go to MSB checking for first asserted bit
   | .scan_zero, some false => some .scan_zero
@@ -80,9 +80,9 @@ def TMpow2_Output
   -- output decides to accept/reject the string
   match s, (work 1) with
   -- on an empty cell at the beginning, reject
-  | .intro, none => some false
-  -- never seen a one, 0 = 2^0, accept
-  | .scan_zero, none => some true
+  | .intro,     none => some false
+  -- never seen a one, reject
+  | .scan_zero, none => some false
   -- seen single one, reached the end, accept
   | .scan_one,  none => some true
   -- seen the second one, not a power of teo, reject
