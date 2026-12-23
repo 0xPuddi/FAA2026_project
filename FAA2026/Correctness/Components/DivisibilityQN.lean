@@ -17,19 +17,26 @@ def divisibilityQNCfg
   (n : ℕ)
   -- current q value
   (q : ℕ) :
-    Turing.Cfg 2 Bool TMdivisibilityQN_States [] :=
+    Turing.Cfg 2 Bool TMdivisibilityQN_States (List.replicate n true) :=
   { Turing.Cfg.init
       (k := 2)
       (Symbol := Bool)
       (State := TMdivisibilityQN_States)
       TMdivisibilityQN.q₀
-      [] with
-    workTapes := fun _ => fun _ => true
-    workTapePos := fun _ => 0
+      -- list of (Boolean but treated as unary) true symbols
+      (List.replicate n true) with
+    workTapes := fun i =>
+      if i = 1 then
+        fun pos => if pos < 0 then none else q.bits.reverse[pos.toNat]?
+      else
+        fun _ => none
+    workTapePos := fun _ => q.bits.length - 1
   }
 
 
 noncomputable
 def divisibleQNCfg := divisibilityQNCfg 9 3
 noncomputable
-def nonDivisibleQNCfg := divisibilityQNCfg 18 2
+def divisiblePow2QNCfg := divisibilityQNCfg 18 2
+noncomputable
+def nonDivisibleQNCfg := divisibilityQNCfg 18 7
