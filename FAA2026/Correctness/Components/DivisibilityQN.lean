@@ -27,12 +27,11 @@ def divisibilityQNCfg
       (List.replicate n true) with
     workTapes := fun i =>
       if i = 1 then
-        fun pos => if pos < 0 then none else q.bits.reverse[pos.toNat]?
+        fun pos => if 0 < pos then none else q.bits[(-pos).toNat]?
       else
         fun _ => none
-    workTapePos := fun _ => q.bits.length - 1
+    workTapePos := fun _ => 0
   }
-
 
 noncomputable
 def divisibleQNCfg := divisibilityQNCfg 9 3

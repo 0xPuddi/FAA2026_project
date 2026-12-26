@@ -27,17 +27,21 @@ def succCfg
       [] with
     workTapes := fun i =>
       if i = t then
-        fun pos => if pos < 0 then none else bits[pos.toNat]?
+        -- TODO check, might have missed up positioning of bits, may it be
+        -- a problem? Probably..
+        -- compareq, clearworktape atr fron -(n-1) to 0 with lsb
+        -- here, pow2 and divisibility we position them msb at 0 and (n-1) lsb
+        fun pos => if 0 < pos then none else bits[(-pos).toNat]?
       else
         fun _ => none
     -- we move, as assumed by the MT, the head to the LSB bit
-    workTapePos := fun i => if i = t then bits.length - 1 else 0
+    workTapePos := fun _ => 0
   }
 
 
-def succCfg1000 := succCfg 0 [true, false, false, false]
-def succCfg0001 := succCfg 0 [false, false, false, true]
-def succCfg0101 := succCfg 0 [false, true, false, true]
+def succCfg1000 := succCfg 0 [false, false, false, true]
+def succCfg0001 := succCfg 0 [true, false, false, false]
+def succCfg0101 := succCfg 0 [true, false, true, false]
 def succCfg111 := succCfg 0 [true, true, true]
 def succCfgZero := succCfg 0 [false]
 -- should write one
@@ -263,31 +267,20 @@ theorem TMsucc_correct
       final.state = none ∧
       -- then the final wroktape, holds successor of bits in reverse
       --  it is comparing final working tape: ℤ → Option Symbol
-      --  and emulated tape of emulateTape
-      final.workTapes t = emulateTape (succReverse bits.reverse) (bits.length - 1) ∧
+      --  and emulated tape of emulateTape, which with head position
+      -- of 0, places bits the same way as the configuration
+      final.workTapes t = emulateTape (succReverse bits) 0 ∧
       -- additionally head should be at LSB
-      final.workTapePos t = bits.length - 1 := by
+      final.workTapePos t = 0 := by
   -- ↓ MADE BY AI ↓ --
-  set h : ℤ := bits.length - 1 with hh
-  have hpos : (succCfg t bits).workTapePos t = h := by
-    simp [succCfg, hh]
+  have hpos : (succCfg t bits).workTapePos t = 0 := rfl
   -- the initial tape, read starting from the LSB
-  have htape : (succCfg t bits).workTapes t = emulateTape bits.reverse h := by
+  have htape : (succCfg t bits).workTapes t = emulateTape bits 0 := by
     funext p
     simp only [succCfg, ↓reduceIte, emulateTape]
-    by_cases h0 : p < 0
-    · rw [ite_eq_left h0]
-      split
-      · rw [eq_comm, List.getElem?_eq_none_iff, List.length_reverse]
-        omega
-      · rfl
-    · rw [ite_eq_right h0]
-      split
-      · rw [List.getElem?_reverse (by omega)]
-        congr 1
-        omega
-      · rw [List.getElem?_eq_none_iff]
-        omega
+    by_cases h0 : 0 < p
+    · rw [ite_eq_left h0, ite_eq_right (by omega)]
+    · rw [ite_eq_right h0, ite_eq_left (by omega), zero_sub]
   -- intro step
   obtain ⟨s1, p1, w1⟩ := TMsucc_step t (succCfg t bits) .intro rfl
   simp only [TMsucc_StateTransitions, TMsucc_WorktapeTransitions, SignType.zero_eq_zero,
@@ -296,10 +289,10 @@ theorem TMsucc_correct
   rw [htape] at w1
   -- carry phase
   obtain ⟨c, hc, s2, p2, hbits, hkeep, hne⟩ :=
-    TMsucc_carry_phase t bits.reverse _ s1 (fun i => by simp [w1, p1, emulateTape])
+    TMsucc_carry_phase t bits _ s1 (fun i => by simp [w1, p1, emulateTape])
   rw [p1] at p2 hbits hkeep hne
   -- reset phase
-  obtain ⟨s3, p3, w3⟩ := TMsucc_reset_phase t h c _ s2 p2
+  obtain ⟨s3, p3, w3⟩ := TMsucc_reset_phase t 0 c _ s2 p2
     (by rw [hkeep _ (by omega), w1]; simp [emulateTape]) hne
   have run : (TMsucc t).runFrom (succCfg t bits) ((c + 3) + (c + 1) + 1)
       = (TMsucc t).step^[c + 3]
@@ -307,8 +300,7 @@ theorem TMsucc_correct
     unfold Turing.MultiTapeTM.runFrom
     rw [Function.iterate_succ_apply, Function.iterate_add_apply]
   refine ⟨(c + 3) + (c + 1) + 1, ?_, ?_⟩
-  · rw [List.length_reverse] at hc
-    unfold TMsucc_TimeBound
+  · unfold TMsucc_TimeBound
     omega
   · simp only [run]
     refine ⟨s3, ?_, p3⟩
@@ -336,10 +328,10 @@ example :
       ((TMsucc 0).runFrom succCfg1000 n).workTapes 0 pos =
         -- holds 1001 on tape
         -- first true is at h position of 0, so head is at 3
-        emulateTape [true, false, false, true] 3 pos := by
+        emulateTape [true, false, false, true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg1000
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, false, false, false]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [false, false, false, true]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -348,10 +340,10 @@ example :
     ((TMsucc 0).runFrom succCfg0001 n).state = none ∧
     ∀ pos : ℤ,
       ((TMsucc 0).runFrom succCfg0001 n).workTapes 0 pos =
-        emulateTape [false, true, false, false] 3 pos := by
+        emulateTape [false, true, false, false] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg0001
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [false, false, false, true]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, false, false, false]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -360,10 +352,10 @@ example :
     ((TMsucc 0).runFrom succCfg0101 n).state = none ∧
     ∀ pos : ℤ,
       ((TMsucc 0).runFrom succCfg0101 n).workTapes 0 pos =
-        emulateTape [false, true, true, false] 3 pos := by
+        emulateTape [false, true, true, false] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg0101
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [false, true, false, true]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, false, true, false]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -372,7 +364,7 @@ example :
     ((TMsucc 0).runFrom succCfg111 n).state = none ∧
     ∀ pos : ℤ,
       ((TMsucc 0).runFrom succCfg111 n).workTapes 0 pos =
-        emulateTape [false, false, false, true] 2 pos := by
+        emulateTape [false, false, false, true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg111
   obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, true, true]
@@ -396,7 +388,7 @@ example :
     ((TMsucc 0).runFrom succCfgEmpty n).state = none ∧
     ∀ pos : ℤ,
       ((TMsucc 0).runFrom succCfgEmpty n).workTapes 0 pos =
-        emulateTape [true] (-1) pos := by
+        emulateTape [true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfgEmpty
   obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 []
