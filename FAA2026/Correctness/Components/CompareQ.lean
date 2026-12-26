@@ -49,7 +49,7 @@ def emptyCfg := compareQCfg [] []
 
 
 /-
-Helper lemmas and theorems for the TMcompareQ_steps theorem
+Helper lemmas and theorems for the TMcompareQ_correct theorem
 -/
 
 -- ↓ MADE BY AI ↓ --
@@ -274,7 +274,7 @@ lemma runFrom_matchLen (q n : List Bool) :
 /-
 Termination and final state output proof
 -/
-theorem TMcompareQ_steps
+theorem TMcompareQ_correct
   (q_bits n_bits : List Bool) :
     -- because for strings that differ in a bit before
     -- the end, it will take less than the bound, because

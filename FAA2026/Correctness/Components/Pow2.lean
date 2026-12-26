@@ -53,7 +53,7 @@ def cfgEmpty := pow2Cfg []
 
 
 -- ↓ MADE BY AI ↓ --
-/-! ## Proof of `pow2Cfg_output` -/
+/-! ## Proof of `pow2Cfg_correct` -/
 
 /-! ### API shim (the only part that touches Cslib) -/
 
@@ -319,7 +319,7 @@ theorem pow2_phase2 (bits : List Bool) :
 Utility theorem to prove examples, runs bits length plus two
   to make the TM terminate step of the TMpow2
 -/
-theorem pow2Cfg_output
+theorem pow2Cfg_correct
     (bits : List Bool) :
     -- bounded by going all the way to LSB, to MSB and accepting
     (TMpow2.runFrom (pow2Cfg bits) (2 * bits.length + 3)).output =
@@ -371,35 +371,35 @@ theorem pow2Cfg_output
 example : (TMpow2.runFrom cfg1000 11).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfg1000
-  convert pow2Cfg_output [true, false, false, false] using 1 ; norm_num
+  convert pow2Cfg_correct [true, false, false, false] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
 example : (TMpow2.runFrom cfg0001 11).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfg0001
-  convert pow2Cfg_output [false, false, false, true] using 1 ; norm_num
+  convert pow2Cfg_correct [false, false, false, true] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
 example : (TMpow2.runFrom cfg0101 11).output = [false] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfg0101
-  convert pow2Cfg_output [false, true, false, true] using 1 ; norm_num
+  convert pow2Cfg_correct [false, true, false, true] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
 example : (TMpow2.runFrom cfgZero 5).output = [false] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgZero
-  convert pow2Cfg_output [false] using 1 ; norm_num
+  convert pow2Cfg_correct [false] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
 example : (TMpow2.runFrom cfgOne 5).output = [true] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgOne
-  convert pow2Cfg_output [true] using 1 ; norm_num
+  convert pow2Cfg_correct [true] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
 
 example : (TMpow2.runFrom cfgEmpty 3).output = [false] := by
   -- ↓ MADE BY AI ↓ --
   unfold cfgEmpty
-  convert pow2Cfg_output [] using 1 ; norm_num
+  convert pow2Cfg_correct [] using 1 ; norm_num
   -- ↑ MADE BY AI ↑ --
