@@ -103,31 +103,31 @@ def TMgoToInputStart_TimeBound (n : ℕ) : ℕ :=
 -- continue moving left while reading an input symbol
 theorem TMgoToInputStart_move_left
     (b : Bool) :
-    TMchceckInput_StateTransitions .intro (some b) =
+    TMgoToInputStart_StateTransitions .intro (some b) =
       some .intro ∧
     TMgoToInputStart_InputtapeTransitions .intro (some b) =
       SignType.neg := by
-  simp [TMchceckInput_StateTransitions,
+  simp [TMgoToInputStart_StateTransitions,
     TMgoToInputStart_InputtapeTransitions]
 
 
 -- when a blank is encountered, move right
 -- and enter the halt state
 theorem TMgoToInputStart_finish :
-    TMchceckInput_StateTransitions .intro none =
+    TMgoToInputStart_StateTransitions .intro none =
       some .halt ∧
     TMgoToInputStart_InputtapeTransitions .intro none =
       SignType.pos := by
-  simp [TMchceckInput_StateTransitions,
+  simp [TMgoToInputStart_StateTransitions,
     TMgoToInputStart_InputtapeTransitions]
 
 
 -- the halt state terminates the execution
 theorem TMgoToInputStart_halt
     (input : Option Bool) :
-    TMchceckInput_StateTransitions .halt input =
+    TMgoToInputStart_StateTransitions .halt input =
       none := by
-  simp [TMchceckInput_StateTransitions]
+  simp [TMgoToInputStart_StateTransitions]
 
 
 -- arithmetic upper bound on the execution time
