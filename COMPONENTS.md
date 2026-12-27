@@ -333,9 +333,8 @@ The intended algorithm is:
 This follows the definition of the language based on the
 least nondivisor of the input length.
 
-The uploaded implementation contains the individual components
-and the divisibility composition. The complete composition
-of the language-recognition machine is not yet shown.
+`FAA2026/TM/LAM/LAM.lean` defines `TMlam` by combining the components.
+The proof that `TMlam` decides LAM is still pending.
 
 ## Correctness Proofs
 
@@ -424,6 +423,8 @@ binary representation of $q$.
 
 ### Component Time Complexity
 
+- **InitQ:** Takes three transitions to halt, giving $O(1)$.
+
 - **CheckInput:** Requires two transitions to check the current input
   symbol and halt. Therefore, its time complexity is $O(1)$.
 
@@ -449,6 +450,7 @@ binary representation of $q$.
 
 | Component | Time Bound | Time Complexity |
 | --- | --- | --- |
+| InitQ | $3$ | $O(1)$ |
 | CheckInput | $2$ | $O(1)$ |
 | Succ | $2k+5$ | $O(k)$ |
 | CompareQ | $2k+3$ | $O(k)$ |
@@ -465,6 +467,12 @@ including an additional constant for the composition overhead.
 
 Since the machine processes the input symbol by symbol, the resulting
 time complexity is $O(nk)$, or equivalently $O(n \log q)$.
+
+### LAM
+
+The bound in `TMlam_TimeBound` adds one initialization, one
+divisibility check per candidate, one increment and input rewind between
+checks, and one final power-of-two test.
 
 The least nondivisor $q(n)$ is bounded by $O(\log n)$. Since the
 machine checks successive candidates until it finds the least
@@ -483,12 +491,9 @@ and supporting lemmas describing its state transitions. We also
 added arithmetic lemmas to establish the upper bounds under the
 assumed traversal lengths.
 
-The component bounds are reused in `DivisibilityQN` instead of
-hardcoding them, making the implementation more modular.
-
-The remaining step is to connect these bounds to the actual
-execution of the machines using CSLib's `Relation.RelatesInSteps`
-and formally prove the traversal lengths and composition bounds.
+`InitQ` has a proof of its three-step bound using CSLib's `runFrom`.
+The LAM bound assumes the component step counts and the intended
+sequence of calls. The full execution bound still needs a proof.
 
 ## Space Complexity
 ## Conclusion and Future Work
