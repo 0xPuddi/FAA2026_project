@@ -115,3 +115,47 @@ noncomputable def TMlam : Turing.MultiTapeTM 2 Bool TMlam_States :=
       | x => x.map .inr
     )
     (.inl TMinitThenLoop.q₀)
+
+/-!
+## Time complexity
+
+Let `n` be the input length, `r` the number of values of `q` we check,
+and `k` the most bits any of those values needs.
+
+The algorithm sets up once, checks divisibility `r` times, and tests
+for a power of two once at the end. Between checks it increases `q`
+and moves the input head back to the start. Switching between
+components takes no extra step.
+
+The time bound is O(r * n * k) for positive `n`, `r`, and `k`.
+The intended search checks O(log n) values of `q`, each with
+O(log log n) bits, so its time bound is O(n * log n * log log n).
+
+The bound assumes each part runs within its own step limit and the
+parts run in this order. A proof that `TMlam` halts is still needed.
+Currently `TMinitQ` writes both bits to the same cell, and the loop
+tries the next value when `q` does not divide the input length. The
+intended loop tries the next value when `q` divides it.
+-/
+
+-- budget for `rounds` checks, with `qMax` providing the maximum bit length
+def TMlam_TimeBound (n rounds qMax : ℕ) : ℕ :=
+  let k := (toBits qMax).length
+  TMinitQ_TimeBound +
+    rounds * divisibilityTimeBound n qMax +
+    (rounds - 1) * (TMsucc_TimeBound k + TMgoToInputStart_TimeBound n) +
+    TMpow2_TimeBound k
+
+theorem TMlam_time
+    (n rounds qMax initSteps checkSteps retrySteps powSteps : ℕ)
+    (hInit : initSteps ≤ TMinitQ_TimeBound)
+    (hCheck : checkSteps ≤ rounds * divisibilityTimeBound n qMax)
+    (hRetry : retrySteps ≤
+      (rounds - 1) * (TMsucc_TimeBound (toBits qMax).length +
+        TMgoToInputStart_TimeBound n))
+    (hPow : powSteps ≤ TMpow2_TimeBound (toBits qMax).length) :
+    initSteps + checkSteps + retrySteps + powSteps ≤ TMlam_TimeBound n rounds qMax := by
+  -- unfold the total bound to see the budget for each part
+  unfold TMlam_TimeBound
+  -- add the bounds for setup, divisibility checks, retries, and the final test
+  exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add hInit hCheck) hRetry) hPow
