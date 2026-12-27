@@ -272,7 +272,7 @@ theorem divisibilityQN_time
   let halted := TMdivisibilityQN.step verdict
   have hstate : verdict.state = some (.inr
       (if last.workTapeSymbols 0 = none then .does_divide else .does_not_divide)) := by
-    dsimp only [verdict]
+    unfold verdict
     rw [Turing.MultiTapeTM.step_of_state hcheck]
     -- expand the combined transition and substitute the symbol we read
     simp only [TMdivisibilityQN, Turing.MultiTapeTM.combine, Turing.MultiTapeTM.tr_ofTr,
@@ -287,7 +287,7 @@ theorem divisibilityQN_time
     cases h : last.workTapeSymbols 0 <;> simp [TMchceckInput_StateTransitions, h]
   -- both verdict states lead to the halted state
   have hhalt : halted.state = none := by
-    dsimp only [halted]
+    unfold halted
     rw [Turing.MultiTapeTM.step_of_state hstate]
     split <;> simp [TMdivisibilityQN, Turing.MultiTapeTM.combine,
       Turing.MultiTapeTM.tr_ofTr, Turing.MultiTapeTM.adaptedTr, TMcheckInput,
@@ -301,7 +301,7 @@ theorem divisibilityQN_time
     exact TMdivisibilityQN.step_iff.mpr rfl
   -- append both steps to the full-input run
   refine ⟨t + 2, halted, ?_, (run.tail _ _ _ _ step₁).tail _ _ _ _ step₂, hhalt⟩
-  dsimp only [divisibilityTimeBound]
+  simp only [divisibilityTimeBound]
   -- check that the sum of the component bounds agrees with cost
   have hcost : TMcheckInput_TimeBound + TMsucc_TimeBound (toBits q).length +
       TMcompareQ_TimeBound (toBits q).length + (2 * (toBits q).length + 3) + 7 = cost := by
