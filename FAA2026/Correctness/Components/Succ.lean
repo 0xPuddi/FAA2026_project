@@ -1,5 +1,6 @@
 import Cslib
 import FAA2026.TM.Components.Succ
+import FAA2026.Encoding.Tape
 
 /-!
 Correctness examples for TMsucc
@@ -7,6 +8,83 @@ Correctness examples for TMsucc
 We model acceptance by ensuring that the final tape result is the
   successor of the starting number
 -/
+
+
+/-
+## Time complexity
+
+TMsucc propagates the carry towards the MSB
+and then returns the work tape head to the LSB
+
+For a binary number of length k, the carry
+propagates through at most k digits.
+
+Therefore, the time complexity is O(k).
+-/
+
+-- upper bound on the no. of transitions
+def TMsucc_TimeBound (k : ℕ) : ℕ :=
+  2 * k + 5
+
+
+-- if the current bit is one, continue propagating the carry
+theorem TMsucc_carry_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = some true) :
+    TMsucc_StateTransitions t .incr work =
+      some .incr := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- when a zero is encountered, enter the reset phase
+theorem TMsucc_zero_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = some false) :
+    TMsucc_StateTransitions t .incr work =
+      some .reset := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- when a blank is encountered, enter the reset phase
+theorem TMsucc_blank_step
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = none) :
+    TMsucc_StateTransitions t .incr work =
+      some .reset := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- the reset phase finishes when the head reaches
+-- the blank cell after the LSB
+theorem TMsucc_reset_finish
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool)
+    (h : work t = none) :
+    TMsucc_StateTransitions t .reset work =
+      some .halt := by
+  simp [TMsucc_StateTransitions, h]
+
+
+-- the halt state terminates the execution
+theorem TMsucc_halt
+    (t : Fin 2)
+    (work : Fin 2 → Option Bool) :
+    TMsucc_StateTransitions t .halt work =
+      none := by
+  simp [TMsucc_StateTransitions]
+
+
+-- arithmetic time bound, where carrySteps is the
+-- no. of trailing ones
+theorem TMsucc_time
+    (k carrySteps : ℕ)
+    (h : carrySteps ≤ k) :
+    2 * carrySteps + 5 ≤ TMsucc_TimeBound k := by
+  unfold TMsucc_TimeBound
+  omega
 
 
 /-
@@ -61,26 +139,13 @@ def succReverse : List Bool → List Bool
 #eval succReverse [false]
 #eval succReverse [true, false, false, false]
 
-/-
-Given the bits as we represent them [true, false, ..] it returns
-  each bit as is, or none signifying that it is the empty cell.
-  Emulating a complete tape
--/
-def emulateTape
-  (lsb : List Bool)
-  (h : ℤ) :
-    ℤ → Option Bool :=
-  fun pos => if pos ≤ h then lsb[(h - pos).toNat]? else none
-
-#eval emulateTape [false, true] 0 0
-#eval emulateTape [false, true] 0 (-1)
-#eval emulateTape [false, true] 0 (-2)
 
 -- ↓ MADE BY AI ↓ --
 -- effect of one step on the state and on worktape t
 theorem TMsucc_step
     (t : Fin 2)
-    (cfg : Turing.Cfg 2 Bool TMsucc_States [])
+    {input : List Bool}
+    (cfg : Turing.Cfg 2 Bool TMsucc_States input)
     (s : TMsucc_States)
     (hs : cfg.state = some s) :
     let next := (TMsucc t).step cfg
@@ -99,8 +164,8 @@ theorem TMsucc_step
 
 
 -- carry phase: add one, moving from the LSB towards the MSB
-theorem TMsucc_carry_phase (t : Fin 2) (r : List Bool) :
-    ∀ cfg : Turing.Cfg 2 Bool TMsucc_States [],
+theorem TMsucc_carry_phase (t : Fin 2) (r : List Bool) {input : List Bool} :
+    ∀ cfg : Turing.Cfg 2 Bool TMsucc_States input,
     cfg.state = some .incr →
     (∀ i : ℕ, cfg.workTapes t (cfg.workTapePos t - i) = r[i]?) →
     ∃ c ≤ r.length,
@@ -198,8 +263,8 @@ theorem TMsucc_carry_phase (t : Fin 2) (r : List Bool) :
 
 
 -- reset phase: move the head back to the LSB and halt
-theorem TMsucc_reset_phase (t : Fin 2) (h : ℤ) (c : ℕ) :
-    ∀ cfg : Turing.Cfg 2 Bool TMsucc_States [],
+theorem TMsucc_reset_phase (t : Fin 2) (h : ℤ) (c : ℕ) {input : List Bool} :
+    ∀ cfg : Turing.Cfg 2 Bool TMsucc_States input,
     cfg.state = some .reset →
     cfg.workTapePos t = h - c →
     cfg.workTapes t (h + 1) = none →
@@ -209,7 +274,7 @@ theorem TMsucc_reset_phase (t : Fin 2) (h : ℤ) (c : ℕ) :
     final.workTapePos t = h ∧
     final.workTapes t = cfg.workTapes t := by
   -- on a non blank cell, move right
-  have right : ∀ cfg : Turing.Cfg 2 Bool TMsucc_States [],
+  have right : ∀ cfg : Turing.Cfg 2 Bool TMsucc_States input,
       cfg.state = some .reset →
       cfg.workTapes t (cfg.workTapePos t) ≠ none →
       let next := (TMsucc t).step cfg
@@ -251,6 +316,46 @@ theorem TMsucc_reset_phase (t : Fin 2) (h : ℤ) (c : ℕ) :
     rw [w1] at result
     rw [show c + 1 + 3 = (c + 3) + 1 by omega]
     simpa only [Function.iterate_succ_apply] using result
+
+theorem succ_at
+  {input : List Bool}
+  (c : Turing.Cfg 2 Bool TMsucc_States input)
+  (h : ℤ)
+  (bits : List Bool)
+  (hs : c.state = some .intro)
+  (hp : c.workTapePos 0 = h)
+  (ht : c.workTapes 0 = emulateTape bits h) :
+    ∃ t ≤ 2 * bits.length + 5,
+      ((TMsucc 0).runFrom c t).state = none ∧
+      ((TMsucc 0).runFrom c t).workTapes 0 = emulateTape (succReverse bits) h ∧
+      ((TMsucc 0).runFrom c t).workTapePos 0 = h := by
+  obtain ⟨s1, p1, w1⟩ := TMsucc_step 0 c .intro hs
+  simp only [TMsucc_StateTransitions, TMsucc_WorktapeTransitions, SignType.zero_eq_zero,
+    SignType.coe_zero, add_zero] at s1 p1 w1
+  rw [hp] at p1
+  rw [ht] at w1
+  obtain ⟨m, hm, s2, p2, hbits, hkeep, hne⟩ :=
+    TMsucc_carry_phase 0 bits _ s1 (fun i => by simp [w1, p1, emulateTape])
+  rw [p1] at p2 hbits hkeep hne
+  obtain ⟨s3, p3, w3⟩ := TMsucc_reset_phase 0 h m _ s2 p2
+    (by rw [hkeep _ (by omega), w1]; simp [emulateTape]) hne
+  have run : (TMsucc 0).runFrom c ((m + 3) + (m + 1) + 1)
+      = (TMsucc 0).step^[m + 3] ((TMsucc 0).step^[m + 1] ((TMsucc 0).step c)) := by
+    unfold Turing.MultiTapeTM.runFrom
+    rw [Function.iterate_succ_apply, Function.iterate_add_apply]
+  refine ⟨(m + 3) + (m + 1) + 1, by omega, ?_⟩
+  rw [run]
+  refine ⟨s3, ?_, p3⟩
+  rw [w3]
+  funext p
+  unfold emulateTape
+  split
+  · rw [← hbits]
+    congr 1
+    omega
+  · rw [hkeep p (by omega), w1]
+    simp only [emulateTape]
+    rw [ite_eq_right (by omega)]
 -- ↑ MADE BY AI ↑ --
 
 

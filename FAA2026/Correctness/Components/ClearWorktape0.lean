@@ -1,5 +1,6 @@
 import Cslib
 import FAA2026.TM.Components.ClearWorktape0
+import FAA2026.Encoding.Tape
 
 /-!
 Correctness examples for TMclearWorktape0
@@ -10,6 +11,98 @@ of work tape 0 when it halts.
 The head of work tape 0 is assumed to start on the LSB (last symbol of the string),
 which is also where the machine leaves it.
 -/
+
+
+/-
+## Time complexity
+
+TMclearWorktape0 first moves towards the MSB
+of the binary representation.
+
+It then moves towards the LSB, erasing every
+binary digit encountered.
+
+For a binary representation of length k,
+each traversal takes at most k transitions.
+
+Therefore, the time complexity is O(k).
+-/
+
+-- upper bound on the no. of transitions
+def TMclearWorktape0_TimeBound (k : ℕ) : ℕ :=
+  2 * k + 3
+
+
+-- if the work tape is already empty,
+-- enter the halt state immediately
+theorem TMclearWorktape0_empty
+    (work : Fin 2 → Option Bool)
+    (h : work 0 = none) :
+    TMclearWorktape0_StateTransitions .intro work =
+      some .halt := by
+  simp [TMclearWorktape0_StateTransitions, h]
+
+
+-- continue moving left while reading binary digits
+theorem TMclearWorktape0_move_left
+    (work : Fin 2 → Option Bool)
+    (b : Bool)
+    (h : work 0 = some b) :
+    TMclearWorktape0_StateTransitions .move_left work =
+      some .move_left := by
+  simp [TMclearWorktape0_StateTransitions, h]
+
+
+-- when the blank before the MSB is reached,
+-- enter the erasing phase
+theorem TMclearWorktape0_start_clear
+    (work : Fin 2 → Option Bool)
+    (h : work 0 = none) :
+    TMclearWorktape0_StateTransitions .move_left work =
+      some .set_zero := by
+  simp [TMclearWorktape0_StateTransitions, h]
+
+
+-- continue erasing binary digits and moving right
+theorem TMclearWorktape0_clear_step
+    (work : Fin 2 → Option Bool)
+    (b : Bool)
+    (h : work 0 = some b) :
+    TMclearWorktape0_StateTransitions .set_zero work =
+      some .set_zero ∧
+    TMclearWorktape0_WorktapeTransitions .set_zero work 0 =
+      (some none, SignType.pos) := by
+  simp [TMclearWorktape0_StateTransitions,
+    TMclearWorktape0_WorktapeTransitions, h]
+
+
+-- when the blank after the LSB is reached,
+-- enter the halt state
+theorem TMclearWorktape0_finish
+    (work : Fin 2 → Option Bool)
+    (h : work 0 = none) :
+    TMclearWorktape0_StateTransitions .set_zero work =
+      some .halt := by
+  simp [TMclearWorktape0_StateTransitions, h]
+
+
+-- the halt state terminates the execution
+theorem TMclearWorktape0_halt
+    (work : Fin 2 → Option Bool) :
+    TMclearWorktape0_StateTransitions .halt work =
+      none := by
+  simp [TMclearWorktape0_StateTransitions]
+
+
+-- arithmetic upper bound for both traversals
+theorem TMclearWorktape0_time
+    (k leftSteps rightSteps : ℕ)
+    (hl : leftSteps ≤ k)
+    (hr : rightSteps ≤ k) :
+    leftSteps + rightSteps + 3 ≤
+      TMclearWorktape0_TimeBound k := by
+  unfold TMclearWorktape0_TimeBound
+  omega
 
 
 /-
@@ -43,20 +136,6 @@ def cfgZero := clearWorktape0Cfg [false]
 def cfgEmpty := clearWorktape0Cfg []
 -- work tape 1 holds a string that must be kept
 def cfgEraseW0KeepW1 := clearWorktape0Cfg [true, true] [true, false, true]
-
-
-/-
-Taken over from Succ.lean
-
-Given the bits as we represent them [true, false, ..] it returns
-  each bit as is, or none signifying that it is the empty cell.
-  Emulating a complete tape
--/
-def emulateTape
-  (lsb : List Bool)
-  (h : ℤ) :
-    ℤ → Option Bool :=
-  fun pos => if pos ≤ h then lsb[(h - pos).toNat]? else none
 
 
 /-
