@@ -139,7 +139,7 @@ def cfgEmpty := pow2Cfg []
 
 
 -- ↓ MADE BY AI ↓ --
-/-! ## Proof of `pow2Cfg_correct` -/
+/-! ## Proof of `TMpow2_Correct` -/
 
 /-! ### API shim (the only part that touches Cslib) -/
 
@@ -417,7 +417,7 @@ theorem pow2_phase2 (bits : List Bool) :
 Utility theorem to prove examples, runs bits length plus two
   to make the TM terminate step of the TMpow2
 -/
-theorem pow2Cfg_correct
+theorem TMpow2_Correct
     (bits : List Bool) :
     -- bounded by going all the way to LSB, to MSB and accepting
     (TMpow2.runFrom (pow2Cfg bits) (TMpow2_TimeBound bits.length)).output =
@@ -455,19 +455,19 @@ theorem pow2Cfg_correct
 
 
 example : (TMpow2.runFrom cfg1000 (TMpow2_TimeBound 4)).output = [true] := by
-  exact pow2Cfg_correct [false, false, false, true]
+  exact TMpow2_Correct [false, false, false, true]
 
 example : (TMpow2.runFrom cfg0001 (TMpow2_TimeBound 4)).output = [true] := by
-  exact pow2Cfg_correct [true, false, false, false]
+  exact TMpow2_Correct [true, false, false, false]
 
 example : (TMpow2.runFrom cfg0101 (TMpow2_TimeBound 4)).output = [false] := by
-  exact pow2Cfg_correct [true, false, true, false]
+  exact TMpow2_Correct [true, false, true, false]
 
 example : (TMpow2.runFrom cfgZero 5).output = [false] := by
-  exact pow2Cfg_correct [false]
+  exact TMpow2_Correct [false]
 
 example : (TMpow2.runFrom cfgOne 5).output = [true] := by
-  exact pow2Cfg_correct [true]
+  exact TMpow2_Correct [true]
 
 example : (TMpow2.runFrom cfgEmpty 3).output = [false] := by
-  exact pow2Cfg_correct []
+  exact TMpow2_Correct []

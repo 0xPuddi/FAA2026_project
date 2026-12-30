@@ -102,7 +102,7 @@ def cfgEmptyInput := checkInputCfg 0 1
 
 
 -- ↓ MADE BY AI ↓ --
-/-! ## Proof of `TMcheckInput_correct` -/
+/-! ## Proof of `TMcheckInput_Correct` -/
 
 /-! ### API shim (the only part that touches Cslib) -/
 
@@ -145,7 +145,7 @@ will end in does_divide and does_not_divide is the input string
 has been traversed completely. Otherwise, it does a single
 step of the input tape, without moving other tapes
 -/
-theorem TMcheckInput_correct
+theorem TMcheckInput_Correct
   (n : ℕ)
   (pos : Fin ((List.replicate n true).length + 2))
   (reminder : Option Bool) :
@@ -256,7 +256,7 @@ example :
   (TMcheckInput.runFrom cfgFirst 1).inputPos.val = 2 ∧
   -- then move to none
   (TMcheckInput.runFrom cfgFirst TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 1 none
+    have h := TMcheckInput_Correct 4 1 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 2 with length 4
@@ -264,7 +264,7 @@ example :
   (TMcheckInput.runFrom cfgMiddle 1).state = some .not_none ∧
   (TMcheckInput.runFrom cfgMiddle 1).inputPos.val = 3 ∧
   (TMcheckInput.runFrom cfgMiddle TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 2 none
+    have h := TMcheckInput_Correct 4 2 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 4 with length 4
@@ -272,7 +272,7 @@ example :
   (TMcheckInput.runFrom cfgLast 1).state = some .not_none ∧
   (TMcheckInput.runFrom cfgLast 1).inputPos.val = 5 ∧
   (TMcheckInput.runFrom cfgLast TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 4 none
+    have h := TMcheckInput_Correct 4 4 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 5 with length 4, no reminder
@@ -281,7 +281,7 @@ example :
   (TMcheckInput.runFrom cfgDivides 1).state = some .does_divide ∧
   (TMcheckInput.runFrom cfgDivides 1).inputPos.val = 4 ∧
   (TMcheckInput.runFrom cfgDivides TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 5 none
+    have h := TMcheckInput_Correct 4 5 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 5 with length 4, reminder
@@ -289,7 +289,7 @@ example :
   (TMcheckInput.runFrom cfgNotDivides 1).state = some .does_not_divide ∧
   (TMcheckInput.runFrom cfgNotDivides 1).inputPos.val = 4 ∧
   (TMcheckInput.runFrom cfgNotDivides TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 5 (some true)
+    have h := TMcheckInput_Correct 4 5 (some true)
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 0 (none) with length 1, no reminder
@@ -298,7 +298,7 @@ example :
   (TMcheckInput.runFrom cfgLeft 1).state = some .does_divide ∧
   (TMcheckInput.runFrom cfgLeft 1).inputPos.val = 0 ∧
   (TMcheckInput.runFrom cfgLeft TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 4 0 none
+    have h := TMcheckInput_Correct 4 0 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 -- running from position 1 with length 0, no reminder
@@ -307,5 +307,5 @@ example :
   (TMcheckInput.runFrom cfgEmptyInput 1).state = some .does_divide ∧
   (TMcheckInput.runFrom cfgEmptyInput 1).inputPos.val = 0 ∧
   (TMcheckInput.runFrom cfgEmptyInput TMcheckInput_TimeBound).state = none := by
-    have h := TMcheckInput_correct 0 1 none
+    have h := TMcheckInput_Correct 0 1 none
     exact ⟨h.1, h.2.1, h.2.2.1⟩

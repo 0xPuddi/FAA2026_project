@@ -286,7 +286,7 @@ theorem divisibility_iteration_time
           rfl
         · exact (pos2 j).trans (by change (1 : ℤ) = 0 + 1; omega)
       obtain ⟨_, hnone, htape0, hpos0, htape1, hpos1, _, _⟩ :=
-        clearWorktape0Cfg_correct (toBits q) (toBits q)
+        TMclearWorktape0_Correct (toBits q) (toBits q)
       obtain ⟨m3', ip3, o3⟩ := moved_runFrom TMclearWorktape0
         (fun _ _ _ _ => by
           simp only [TMclearWorktape0, Turing.MultiTapeTM.tr_ofTr]
@@ -526,3 +526,223 @@ noncomputable
 def divisiblePow2QNCfg := divisibilityQNCfg 18 2
 noncomputable
 def nonDivisibleQNCfg := divisibilityQNCfg 18 7
+
+
+-- ↓ MADE BY AI ↓ --
+-- helper theorems to prove DvisibilityQN correctness
+def shiftCfg {S : Type*} {input : List Bool} (h : ℤ) (c : Turing.Cfg 2 Bool S input) :
+    Turing.Cfg 2 Bool S input :=
+  { c with
+    workTapes := fun i z => c.workTapes i (z - h)
+    workTapePos := fun i => c.workTapePos i + h }
+
+theorem step_shift {S : Type*} {input : List Bool} (tm : Turing.MultiTapeTM 2 Bool S)
+    (h : ℤ) (c : Turing.Cfg 2 Bool S input) :
+    tm.step (shiftCfg h c) = shiftCfg h (tm.step c) := by
+  rcases hc : c.state with _ | s
+  · have hc' : (shiftCfg h c).state = none := hc
+    rw [Turing.MultiTapeTM.step_of_halt hc', Turing.MultiTapeTM.step_of_halt hc]
+  have hc' : (shiftCfg h c).state = some s := hc
+  have hi : (shiftCfg h c).inputSymbol = c.inputSymbol := rfl
+  have hw : (shiftCfg h c).workTapeSymbols = c.workTapeSymbols := by
+    funext i
+    change c.workTapes i (c.workTapePos i + h - h) = c.workTapes i (c.workTapePos i)
+    rw [add_sub_cancel_right]
+  rw [Turing.MultiTapeTM.step_of_state hc', Turing.MultiTapeTM.step_of_state hc, hi, hw]
+  generalize tm.tr s c.inputSymbol c.workTapeSymbols = a
+  refine Turing.Cfg.ext rfl rfl ?_ ?_ rfl
+  · funext i z
+    simp only [Turing.Action.apply, shiftCfg]
+    cases (a.workTapes i).1 with
+    | none => rfl
+    | some x => simp [Function.update_apply, sub_eq_iff_eq_add]
+  · funext i
+    simp only [Turing.Action.apply, shiftCfg]
+    omega
+
+theorem runFrom_shift {S : Type*} {input : List Bool} (tm : Turing.MultiTapeTM 2 Bool S)
+    (h : ℤ) (c : Turing.Cfg 2 Bool S input) (t : ℕ) :
+    tm.runFrom (shiftCfg h c) t = shiftCfg h (tm.runFrom c t) := by
+  unfold Turing.MultiTapeTM.runFrom
+  induction t with
+  | zero => rfl
+  | succ t ih => simp only [Function.iterate_succ_apply', ih, step_shift]
+
+theorem runFrom_of_relates {S : Type*} {input : List Bool}
+    {tm : Turing.MultiTapeTM 2 Bool S} {a b : Turing.Cfg 2 Bool S input} {t : ℕ}
+    (h : Relation.RelatesInSteps (fun x y => (x, y) ∈ tm.stepRel input) a b t) :
+    tm.runFrom a t = b := by
+  unfold Turing.MultiTapeTM.runFrom
+  induction h with
+  | refl => rfl
+  | tail _ _ _  _ hstep ih =>
+    rw [Function.iterate_succ_apply', ih]
+    exact tm.step_iff.mp hstep
+
+theorem toBits_eq_bits (q : ℕ) : toBits q = q.bits := by
+  induction q using Nat.strong_induction_on with
+  | _ q ih =>
+    cases q with
+    | zero => simp [toBits]
+    | succ m =>
+      have hb : Nat.bit ((m + 1) % 2 == 1) ((m + 1) / 2) = m + 1 := by
+        rcases Nat.mod_two_eq_zero_or_one (m + 1) with h | h <;>
+          rw [Nat.bit_val, h] <;> simp <;> omega
+      rw [toBits_cons, ih _ (by omega)]
+      conv_rhs => rw [← hb]
+      rw [Nat.bits_append_bit]
+      intro h0
+      have h1 : (m + 1) % 2 = 1 := by omega
+      simp [h1]
+
+/- Part B: in Correctness/DivisibilityQN.lean, after
+   `divisibility_iteration_time` and `divisibilityQNCfg` -/
+
+theorem shift_divisibilityQNCfg (n q : ℕ) :
+    shiftCfg 1 (divisibilityQNCfg n q) =
+      TMdivisibilityQN_InitCfg (List.replicate n true) q := by
+  refine Turing.Cfg.ext rfl rfl ?_ ?_ rfl
+  · funext i z
+    change (divisibilityQNCfg n q).workTapes i (z - 1) =
+      (if i = 1 then natToTape q else fun _ => none) z
+    by_cases hi : i = 1
+    · subst hi
+      change (if 0 < z - 1 then none else q.bits[(-(z - 1)).toNat]?) = natToTape q z
+      unfold natToTape
+      rw [toBits_eq_bits, show -(z - 1) = 1 - z by omega]
+      split_ifs <;> first | rfl | (exfalso; omega)
+    · simp [divisibilityQNCfg, hi]
+  · funext i
+    rfl
+-- ↑ MADE BY AI ↑ --
+
+
+/-
+TMdivisibilityQN consumes any input string completely, to compute
+whether q lying on working tape 0 divides n, which is the length of the
+input
+-/
+theorem TMdivisibilityQN_Correct
+  (n q : ℕ)
+  -- q greater than 0, as starts at 2
+  (hq : 0 < q) :
+    ∃ t : ℕ,
+      -- any time before the TM ends
+      t + 1 ≤ divisibilityTimeBound n q ∧
+      -- where the TM is in either divide or not divide
+      (TMdivisibilityQN.runFrom (divisibilityQNCfg n q) t).state =
+        some (.inr (if n % q = 0 then .does_divide else .does_not_divide)) ∧
+      -- and halts completely after that step
+      (TMdivisibilityQN.runFrom (divisibilityQNCfg n q) (t + 1)).state = none := by
+  -- ↓ MADE BY AI ↓ --
+  let input := List.replicate n true
+  have hlen : input.length = n := List.length_replicate
+  let R := fun a b => (a, b) ∈ TMdivisibilityQN.stepRel input
+  let cost := 6 * (toBits q).length + 20
+  -- run over any prefix of the input
+  have prefixRun (i : ℕ) (hi : i ≤ input.length) :
+      ∃ t ≤ i * cost, Relation.RelatesInSteps R
+        (TMdivisibilityQN_InitCfg input q) (divisibilityLoopCfg input q i) t := by
+    induction i with
+    | zero =>
+      refine ⟨0, by simp, ?_⟩
+      have hzero : divisibilityLoopCfg input q 0 = TMdivisibilityQN_InitCfg input q := by
+        have emptyTape : natToTape 0 = fun _ => none := by
+          funext pos
+          simp [natToTape, toBits]
+        simp [divisibilityLoopCfg, TMdivisibilityQN_InitCfg, Turing.MultiTapeNTM.initCfg,
+          Turing.Cfg.init, emptyTape]
+      rw [hzero]
+      exact .refl _
+    | succ i ih =>
+      obtain ⟨t, ht, run⟩ := ih (by omega)
+      obtain ⟨u, hu, next⟩ := divisibility_iteration_time input q i hq (by omega)
+      refine ⟨t + u, ?_, run.trans next⟩
+      rw [Nat.succ_mul]
+      exact Nat.add_le_add ht hu
+  obtain ⟨t, ht, run⟩ := prefixRun input.length le_rfl
+  let last := divisibilityLoopCfg input q input.length
+  have hblank : last.inputSymbol = none := by
+    apply Turing.inputSymbol_eq_none_of_boundary
+    right
+    simp [last, divisibilityLoopCfg, Turing.MultiTapeNTM.initCfg, Turing.Cfg.init,
+      Nat.add_comm]
+  have hcheck : last.state = some (.inr .intro) := rfl
+  -- what CheckInput reads on the remainder tape
+  have hread : last.workTapeSymbols 0 = (toBits (n % q))[0]? := by
+    change natToTape (input.length % q) 1 = _
+    rw [hlen]
+    simp [natToTape]
+  let verdict := TMdivisibilityQN.step last
+  have hstate : verdict.state = some (.inr
+      (if last.workTapeSymbols 0 = none then .does_divide else .does_not_divide)) := by
+    unfold verdict
+    rw [Turing.MultiTapeTM.step_of_state hcheck]
+    simp only [TMdivisibilityQN, Turing.MultiTapeTM.combine, Turing.MultiTapeTM.tr_ofTr,
+      Sum.elim_inr, Turing.MultiTapeTM.adaptedTr, TMcheckInput,
+      TMcheckInput_TransitionFunction, Turing.Action.apply, hblank]
+    change (match TMchceckInput_StateTransitions .intro none last.workTapeSymbols with
+      | some .not_none => some (Sum.inl TMsuccToClear.q₀)
+      | x => x.map Sum.inr) = some (Sum.inr
+        (if last.workTapeSymbols 0 = none then .does_divide else .does_not_divide))
+    cases h : last.workTapeSymbols 0 <;> simp [TMchceckInput_StateTransitions, h]
+  have hhalt : (TMdivisibilityQN.step verdict).state = none := by
+    rw [Turing.MultiTapeTM.step_of_state hstate]
+    split <;> simp [TMdivisibilityQN, Turing.MultiTapeTM.combine,
+      Turing.MultiTapeTM.tr_ofTr, Turing.MultiTapeTM.adaptedTr, TMcheckInput,
+      TMcheckInput_TransitionFunction, TMchceckInput_StateTransitions, Turing.Action.apply]
+  have step₁ : R last verdict := by
+    change TMdivisibilityQN.Step last verdict
+    exact TMdivisibilityQN.step_iff.mpr rfl
+  have step₂ : R verdict (TMdivisibilityQN.step verdict) := by
+    change TMdivisibilityQN.Step verdict (TMdivisibilityQN.step verdict)
+    exact TMdivisibilityQN.step_iff.mpr rfl
+  have run₁ := run.tail _ _ _ _ step₁
+  have run₂ := run₁.tail _ _ _ _ step₂
+  -- move the run to the configuration whose heads are at cell 0
+  have transfer : ∀ k (c : Turing.Cfg 2 Bool TMdivisibilityQN_States input),
+      Relation.RelatesInSteps R (TMdivisibilityQN_InitCfg input q) c k →
+      (TMdivisibilityQN.runFrom (divisibilityQNCfg n q) k).state = c.state := by
+    intro k c h
+    have e := runFrom_of_relates h
+    rw [← shift_divisibilityQNCfg, runFrom_shift] at e
+    subst e
+    rfl
+  refine ⟨t + 1, ?_, ?_, ?_⟩
+  · have hcost : TMcheckInput_TimeBound + TMsucc_TimeBound (toBits q).length +
+        TMcompareQ_TimeBound (toBits q).length + (2 * (toBits q).length + 3) + 7 = cost := by
+      simp only [TMcheckInput_TimeBound, TMsucc_TimeBound, TMcompareQ_TimeBound, cost]
+      omega
+    have h2 : TMcheckInput_TimeBound = 2 := rfl
+    simp only [divisibilityTimeBound]
+    rw [hcost, h2]
+    rw [hlen] at ht
+    omega
+  · rw [transfer _ _ run₁, hstate, hread]
+    rcases h : n % q with _ | r
+    · simp [toBits]
+    · simp [toBits_cons]
+  · rw [transfer _ _ run₂]
+    exact hhalt
+  -- ↑ MADE BY AI ↑ --
+
+-- 3 does divide 9
+example : ∃ t : ℕ, t + 1 ≤ divisibilityTimeBound 9 3 ∧
+  -- ends in does_divide, then halts
+    (TMdivisibilityQN.runFrom divisibleQNCfg t).state = some (.inr .does_divide) ∧
+    (TMdivisibilityQN.runFrom divisibleQNCfg (t + 1)).state = none :=
+  TMdivisibilityQN_Correct 9 3 (by omega)
+
+-- 2 does divide 18
+example : ∃ t : ℕ, t + 1 ≤ divisibilityTimeBound 18 2 ∧
+  -- ends in does_divide, then halts
+    (TMdivisibilityQN.runFrom divisiblePow2QNCfg t).state = some (.inr .does_divide) ∧
+    (TMdivisibilityQN.runFrom divisiblePow2QNCfg (t + 1)).state = none :=
+  TMdivisibilityQN_Correct 18 2 (by omega)
+
+-- 7 doesnt divide 18
+example : ∃ t : ℕ, t + 1 ≤ divisibilityTimeBound 18 7 ∧
+  -- ends in does_not_divide, then halts
+    (TMdivisibilityQN.runFrom nonDivisibleQNCfg t).state = some (.inr .does_not_divide) ∧
+    (TMdivisibilityQN.runFrom nonDivisibleQNCfg (t + 1)).state = none :=
+  TMdivisibilityQN_Correct 18 7 (by omega)

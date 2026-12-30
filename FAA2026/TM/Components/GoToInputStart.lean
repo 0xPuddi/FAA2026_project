@@ -4,7 +4,8 @@ import Cslib
 TMgoToInputStart moves the head of the input tape on the symbol
   to the complete right
 
-It assumes the input head is anywhere on asserted input cells
+It assumes the input head is anywhere on asserted, or
+last blank, input cells
 -/
 
 
@@ -12,6 +13,7 @@ It assumes the input head is anywhere on asserted input cells
 States
 -/
 inductive TMgoToInputStart_States where
+  | start
   | intro
   | halt
 
@@ -24,11 +26,14 @@ def TMgoToInputStart_InputtapeTransitions
   (input : Option Bool) :
     SignType :=
   match s, input with
-  -- on last we move it back on input symbol
-  | .intro, none      => SignType.pos
-  -- any symbol we move input left
-  | .intro, _         => SignType.neg
-  -- on halt say still
+  -- leave first cell in any case, may be symbol or right most
+  -- blank cell
+  | .start, _ => SignType.neg
+  -- move left until we find the first blank cell,
+  -- then move right to first symbol
+  | .intro, none  => SignType.pos
+  | .intro, _     => SignType.neg
+  -- on halt stay still
   | .halt, _          => SignType.zero
 
 
@@ -50,12 +55,13 @@ def TMgoToInputStart_StateTransitions
   (input : Option Bool) :
     Option TMgoToInputStart_States :=
   match s, input with
-  -- until we reach the right end of it
+  -- move to scan towards first symbol
+  | .start, _ => some .intro
+  -- scan until first symbol, then alt
   | .intro, none  => some .halt
-  -- intro stays intro
   | .intro, _     => some .intro
   -- on halt halt
-  | _, _      => none
+  | _, _  => none
 
 
 /-
@@ -78,4 +84,4 @@ def TMgoToInputStart_TransitionFunction
 TMgoToInputStartt definition
 -/
 def TMgoToInputStart : Turing.MultiTapeTM 2 Bool TMgoToInputStart_States :=
-  Turing.MultiTapeTM.ofTr .intro TMgoToInputStart_TransitionFunction
+  Turing.MultiTapeTM.ofTr .start TMgoToInputStart_TransitionFunction

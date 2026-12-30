@@ -363,7 +363,7 @@ theorem succ_at
 TMsucc halts within the time bound defined in Succ.lean, leaving
   with its LSB (and the head) where the old LSB was.
 -/
-theorem TMsucc_correct
+theorem TMsucc_Correct
   (t : Fin 2)
   (bits : List Bool) :
     ∃ n ≤ TMsucc_TimeBound bits.length,
@@ -436,7 +436,7 @@ example :
         emulateTape [true, false, false, true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg1000
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [false, false, false, true]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 [false, false, false, true]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -448,7 +448,7 @@ example :
         emulateTape [false, true, false, false] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg0001
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, false, false, false]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 [true, false, false, false]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -460,7 +460,7 @@ example :
         emulateTape [false, true, true, false] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg0101
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, false, true, false]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 [true, false, true, false]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -472,7 +472,7 @@ example :
         emulateTape [false, false, false, true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfg111
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [true, true, true]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 [true, true, true]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -484,7 +484,7 @@ example :
         emulateTape [true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfgZero
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 [false]
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 [false]
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --
 
@@ -496,6 +496,6 @@ example :
         emulateTape [true] 0 pos := by
   -- ↓ MADE BY AI ↓ --
   unfold succCfgEmpty
-  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_correct 0 []
+  obtain ⟨n, hn, hstate, htape, -⟩ := TMsucc_Correct 0 []
   exact ⟨n, hn, hstate, fun pos => congrFun htape pos⟩
   -- ↑ MADE BY AI ↑ --

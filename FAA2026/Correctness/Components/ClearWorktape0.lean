@@ -147,7 +147,7 @@ or halt if work tape 0 is already empty.
 At TMclearWorktape0_TimeBound the machine has halted, work tape 0 is completely
 empty and its head is back on the initial cell. Everything else is left untouched.
 -/
-theorem clearWorktape0Cfg_correct
+theorem TMclearWorktape0_Correct
   (counter_bits : List Bool)
   (q_bits : List Bool) :
     -- here we need to states to be compared
@@ -414,7 +414,7 @@ example :
   (TMclearWorktape0.runFrom cfg1000 (TMclearWorktape0_TimeBound 4)).state = none ∧
   (TMclearWorktape0.runFrom cfg1000 (TMclearWorktape0_TimeBound 4)).workTapes 0 = (fun _ => none) ∧
   (TMclearWorktape0.runFrom cfg1000 (TMclearWorktape0_TimeBound 4)).workTapePos 0 = 0 := by
-    have h := clearWorktape0Cfg_correct [true, false, false, false] []
+    have h := TMclearWorktape0_Correct [true, false, false, false] []
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
 -- worktape 0 holds 0
@@ -423,7 +423,7 @@ example :
   (TMclearWorktape0.runFrom cfgZero (TMclearWorktape0_TimeBound 1)).state = none ∧
   (TMclearWorktape0.runFrom cfgZero (TMclearWorktape0_TimeBound 1)).workTapes 0 = (fun _ => none) ∧
   (TMclearWorktape0.runFrom cfgZero (TMclearWorktape0_TimeBound 1)).workTapePos 0 = 0 := by
-    have h := clearWorktape0Cfg_correct [false] []
+    have h := TMclearWorktape0_Correct [false] []
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
 -- worktape 0 is already empty
@@ -432,7 +432,7 @@ example :
   (TMclearWorktape0.runFrom cfgEmpty (TMclearWorktape0_TimeBound 0)).state = none ∧
   (TMclearWorktape0.runFrom cfgEmpty (TMclearWorktape0_TimeBound 0)).workTapes 0 = (fun _ => none) ∧
   (TMclearWorktape0.runFrom cfgEmpty (TMclearWorktape0_TimeBound 0)).workTapePos 0 = 0 := by
-    have h := clearWorktape0Cfg_correct [] []
+    have h := TMclearWorktape0_Correct [] []
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
 -- worktape 0 is erased while 1 is kept
@@ -445,5 +445,5 @@ example :
   -- worktape 1 is untouched
   (TMclearWorktape0.runFrom cfgEraseW0KeepW1 (TMclearWorktape0_TimeBound 2)).workTapes 1 =
     emulateTape [true, false, true] 0 := by
-    have h := clearWorktape0Cfg_correct [true, true] [true, false, true]
+    have h := TMclearWorktape0_Correct [true, true] [true, false, true]
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.2.1⟩

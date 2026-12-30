@@ -28,13 +28,16 @@ def TMinitQ_TransitionFunction
   Turing.Action 2 Bool TMinitQ_States :=
   {
     inputTape := SignType.zero
-    -- work tape transitions in line
-    --
+    -- work tape transitions inline
     workTapes := fun k =>
       -- we write 10 (2) to tape 1
-      if k = 1 ∧ s ≠ .halt then
-        -- 1 then 0
-        (some (some (s = .intro)), SignType.zero)
+      if k = 1 then
+        match s with
+        -- write 0 at cell 0, move left
+        | .intro  => (some (some false), SignType.neg)
+        -- write 1 at cell -1, move back to cell 0 (LSB)
+        | .intro' => (some (some true), SignType.pos)
+        | .halt   => (none, SignType.zero)
       else
         (none, SignType.zero)
     output := none
