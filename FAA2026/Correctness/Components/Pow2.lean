@@ -125,17 +125,17 @@ def pow2Cfg
 
 
 -- output, true
-def cfg1000 := pow2Cfg [false, false, false, true]
+def pow2Cfg1000 := pow2Cfg [false, false, false, true]
 -- output, true
-def cfg0001 := pow2Cfg [true, false, false, false]
+def pow2Cfg0001 := pow2Cfg [true, false, false, false]
 -- output, false
-def cfg0101 := pow2Cfg [true, false, true, false]
+def pow2Cfg0101 := pow2Cfg [true, false, true, false]
 -- output, false
-def cfgZero := pow2Cfg [false]
+def pow2CfgZero := pow2Cfg [false]
 -- output, true
-def cfgOne := pow2Cfg [true]
+def pow2CfgOne := pow2Cfg [true]
 -- output, false
-def cfgEmpty := pow2Cfg []
+def pow2CfgEmpty := pow2Cfg []
 
 
 -- ↓ MADE BY AI ↓ --
@@ -454,20 +454,20 @@ theorem TMpow2_Correct
   -- ↑ MADE BY AI ↑ --
 
 
-example : (TMpow2.runFrom cfg1000 (TMpow2_TimeBound 4)).output = [true] := by
+example : (TMpow2.runFrom pow2Cfg1000 (TMpow2_TimeBound 4)).output = [true] := by
   exact TMpow2_Correct [false, false, false, true]
 
-example : (TMpow2.runFrom cfg0001 (TMpow2_TimeBound 4)).output = [true] := by
+example : (TMpow2.runFrom pow2Cfg0001 (TMpow2_TimeBound 4)).output = [true] := by
   exact TMpow2_Correct [true, false, false, false]
 
-example : (TMpow2.runFrom cfg0101 (TMpow2_TimeBound 4)).output = [false] := by
+example : (TMpow2.runFrom pow2Cfg0101 (TMpow2_TimeBound 4)).output = [false] := by
   exact TMpow2_Correct [true, false, true, false]
 
-example : (TMpow2.runFrom cfgZero 5).output = [false] := by
+example : (TMpow2.runFrom pow2CfgZero 5).output = [false] := by
   exact TMpow2_Correct [false]
 
-example : (TMpow2.runFrom cfgOne 5).output = [true] := by
+example : (TMpow2.runFrom pow2CfgOne 5).output = [true] := by
   exact TMpow2_Correct [true]
 
-example : (TMpow2.runFrom cfgEmpty 3).output = [false] := by
+example : (TMpow2.runFrom pow2CfgEmpty 3).output = [false] := by
   exact TMpow2_Correct []
