@@ -9,7 +9,6 @@ import FAA2026.Encoding.Binary
 TMdivisibilityQN composition
 -/
 
-
 /-
 Disjoint sets of components TMs to produce States
 -/

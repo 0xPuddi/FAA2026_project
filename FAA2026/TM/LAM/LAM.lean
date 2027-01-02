@@ -76,10 +76,9 @@ noncomputable def TMloopDivisbilityQN :
       -- after the TMdivisibilityQN machine
       (fun k =>
         match k with
-        -- if q doesnt divide n we increment q, reset input and loop again
-        | some (.inr .does_not_divide) => some (.inl TMsuccThenGoToInputStart.q₀)
-        -- if q divides n we halt and let TMlam handle it
-        | some (.inr .does_divide) => none
+        -- if q does divide n we increment q, reset input and loop again
+        | some (.inr .does_divide) => some (.inl TMsuccThenGoToInputStart.q₀)
+        -- if q does not divide n we let TMlam handle does_not_divide
         -- preserves the states as TM continues
         | x => x.map .inr
       )
@@ -105,7 +104,7 @@ noncomputable def TMlam : Turing.MultiTapeTM 2 Bool TMlam_States :=
     (fun k =>
       match k with
       -- when q divides n we check whether q is a power of 2
-      | some (.inr (.inr (.inr .does_divide))) => some (.inr TMpow2.q₀)
+      | some (.inr (.inr (.inr .does_not_divide))) => some (.inr TMpow2.q₀)
       | x => x.map .inl
     )
   -- we always give back the state as when the TMpow2 concludes,
